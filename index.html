@@ -204,7 +204,7 @@ function seed() {
     crm: [], quotes: [], posts: [], videos: [], products: [], collabs: [], revenue: [],
     formations: [], sessions: [], recipes: [], shopping: [], books: [], expenses: [], budgets: [
       {id: uid(), name:'Courses', amount: 400}, {id: uid(), name:'Logement', amount: 0}, {id: uid(), name:'Loisirs', amount: 100}, {id: uid(), name:'Transport', amount: 80}],
-    savings: [], pantry: [], ideas: [], wins: [], kpis: [], hours: []
+    savings: [], pantry: [], pantryPhotos: {}, ideas: [], wins: [], kpis: [], hours: []
   };
 }
 // lier le premier objectif annuel au trimestriel
@@ -1049,7 +1049,9 @@ MOD.pantry = u => {
   return `<p class="notice">Note ce que tu as. L'appli te propose des repas faisables tout de suite ou presque, avec des pistes pour remplacer ce qui manque. Touche ⏳ sur un aliment à finir vite : les idées qui l'utilisent passent en premier.</p>
   <form class="card" data-form="pantryAdd"><label class="sm mut" for="panIn">Ajouter (sépare par des virgules : « riz, thon, 3 courgettes »)</label>
     <div class="row" style="margin-top:6px"><input id="panIn" placeholder="Ex. pâtes, crème, lardons" style="flex:3 1 200px"><select id="panZone" style="flex:1 1 120px" aria-label="Où">${ZONES.map(([k, l]) => `<option value="${k}" ${sub.panZone === k ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn sm" type="submit">Ajouter</button></div></form>
-  ${ZONES.map(([z, l]) => { const items = S.pantry.filter(p => p.zone === z); return `<section class="card"><div class="row between"><h3>${l}</h3><span class="xs mut">${items.length}</span></div>
+  <div class="row" style="margin:-4px 0 6px"><label class="btn sec sm" style="cursor:pointer">📷 Prendre en photo mes placards<input type="file" accept="image/*" capture="environment" hidden data-chg="panPhoto"></label><span class="xs mut">${PHOTO_AI.ok ? 'Claude reconnaît les aliments, tu valides.' : 'La photo est gardée en mémo dans la zone choisie.'}</span></div>
+  ${ZONES.map(([z, l]) => { const items = S.pantry.filter(p => p.zone === z), ph = (S.pantryPhotos || {})[z]; return `<section class="card"><div class="row between"><h3>${l}</h3><span class="xs mut">${items.length}</span></div>
+    ${ph ? `<details style="margin-top:6px"><summary class="sm">📷 Photo du ${esc(fmtDate(ph.d))}</summary><img src="${ph.img.startsWith('data:image/') ? ph.img : ''}" alt="Photo : ${l}" style="width:100%;border-radius:14px;margin-top:6px"><button class="btn ghost sm" data-act="panPhotoDel" data-z="${z}" style="margin-top:6px">Supprimer la photo</button></details>` : ''}
     <div class="row" style="gap:6px;margin-top:8px">${items.map(p => `<span class="chip" style="display:inline-flex;align-items:center;gap:4px;padding-right:4px;${p.vite ? 'border-color:var(--acc)' : ''}">${esc(p.t)}<button class="icon-btn" style="width:32px;height:32px;font-size:15px;${p.vite ? 'color:var(--acc)' : ''}" data-act="panVite" data-id="${p.id}" aria-label="À finir vite" aria-pressed="${!!p.vite}">⏳</button><button class="icon-btn" style="width:32px;height:32px" data-act="panDel" data-id="${p.id}" aria-label="Retirer ${esc(p.t)}">×</button></span>`).join('') || '<span class="empty">Vide pour l\'instant.</span>'}</div></section>`; }).join('')}
   <h2>Idées avec ce que j'ai</h2>
   ${!S.pantry.length ? '<p class="empty">Ajoute quelques aliments pour voir les idées.</p>' : ideas.map((r, i) => `<section class="card">
@@ -1059,6 +1061,39 @@ MOD.pantry = u => {
     <p class="xs mut">${esc(r.tip)}</p>
     <div class="row" style="margin-top:8px"><button class="btn sec sm" data-act="ideaMenu" data-n="${esc(r.name)}">Ajouter au menu</button>${r.miss.length ? `<button class="btn ghost sm" data-act="ideaShop" data-m="${esc(r.miss.join('|'))}">Manquants aux courses</button>` : ''}${!r.own ? `<button class="btn ghost sm" data-act="ideaKeep" data-i="${i}">Garder la recette</button>` : ''}</div></section>`).join('') || '<p class="empty">Pas encore d\'idée avec ces aliments. Ajoute une base (pâtes, riz, œufs…) ou tes propres recettes.</p>'}`;
 };
+
+/* Photo des placards : reconnaissance par Claude quand c'est possible, sinon mémo photo */
+const PHOTO_AI = {ok: false, sample: null};
+(async () => { try { if (!window.claude || !window.claude.use) return; const sm = await window.claude.use('sample'); if (!sm) return; const lim = await sm.limits().catch(() => null); if (lim && lim.images) { PHOTO_AI.ok = true; PHOTO_AI.sample = sm; if (route === 'u-alim') render(); } } catch (e) {} })();
+function shrink(file, max = 640) {
+  return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', .7)); }; im.onerror = rej; im.src = u; });
+}
+async function pantryPhoto(file) {
+  const zone = ($('#panZone') || {}).value || 'frigo';
+  let img = ''; try { img = await shrink(file); } catch (e) {}
+  if (img) { S.pantryPhotos = S.pantryPhotos || {}; S.pantryPhotos[zone] = {d: today(), img}; Store.save(); }
+  if (!PHOTO_AI.ok) { render(); toast('Photo gardée en mémo dans « ' + ZONES.find(z => z[0] === zone)[1] + ' ». Ajoute les aliments à la main.'); return; }
+  sheet('<h3>Claude regarde ta photo…</h3><p class="mut">Quelques secondes, le temps de repérer les aliments.</p><button class="btn sec" data-act="close">Annuler</button>');
+  try {
+    const out = await PHOTO_AI.sample.json('Voici une photo de placard, frigo ou congélateur. Liste les aliments et ingrédients que tu reconnais avec une confiance raisonnable, en français, au singulier ou pluriel naturel, sans marque. Pour chacun, devine la zone la plus probable parmi "placard", "frigo", "congel" (par défaut : "' + zone + '"). Réponds uniquement avec un tableau JSON comme [{"t":"lait","zone":"frigo"}], 40 éléments maximum. Si tu ne vois aucun aliment, réponds [].', {images: [file]});
+    const list = (Array.isArray(out) ? out : []).filter(x => x && x.t).slice(0, 40).map(x => ({t: String(x.t).slice(0, 60), zone: ZONES.some(z => z[0] === x.zone) ? x.zone : zone}));
+    if (!list.length) { closeSheet(); render(); toast('Je n\'ai pas reconnu d\'aliment. Essaie avec plus de lumière, ou ajoute-les à la main.'); return; }
+    sheet(`<h3>J'ai repéré ${list.length} aliment${list.length > 1 ? 's' : ''}</h3><p class="sm mut">Décoche ce qui est faux, corrige un nom ou une zone, puis ajoute.</p>
+      ${list.map((x, i) => `<div class="row ph-row" style="flex-wrap:nowrap;margin:6px 0"><input type="checkbox" checked aria-label="Garder"><input type="text" value="${esc(x.t)}" style="flex:2 1 0"><select style="flex:1 1 0" aria-label="Zone">${ZONES.map(([k, l]) => `<option value="${k}" ${x.zone === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`).join('')}
+      <div class="row" style="margin-top:12px"><button class="btn" id="phAdd">Ajouter à mes placards</button><button class="btn sec" data-act="close">Annuler</button></div>`, el => {
+      el.querySelector('#phAdd').onclick = () => {
+        let n = 0;
+        el.querySelectorAll('.ph-row').forEach(r => { const [c, t, z] = r.querySelectorAll('input,select'); const v = t.value.trim(); if (c.checked && v && !S.pantry.some(p => p.zone === z.value && norm(p.t) === norm(v))) { S.pantry.push({id: uid(), t: v, zone: z.value}); n++; } });
+        closeSheet(); saveR(); toast(n + ' aliment(s) ajouté(s) ✓');
+      };
+    });
+  } catch (e) {
+    closeSheet(); render();
+    if (e && e.code === 'cancelled') return;
+    if (e && (e.code === 'not_granted' || e.code === 'sampling_disabled' || e.code === 'images_unavailable')) PHOTO_AI.ok = false;
+    toast(e && e.code === 'rate_limited' ? 'Trop de demandes pour l\'instant, réessaie un peu plus tard. La photo est gardée en mémo.' : 'La reconnaissance n\'a pas marché cette fois. La photo est gardée en mémo, ajoute les aliments à la main.');
+  }
+}
 
 /* --- Parking à idées --- */
 function viewIdeas() {
@@ -1271,6 +1306,7 @@ const ACT = {
   menuShop: el => { const m = S.menus[el.dataset.w] || {}; const names = new Set(); Object.values(m).forEach(x => { names.add(x.midi); names.add(x.soir); }); let n = 0; S.recipes.filter(r => names.has(r.title)).forEach(r => { addShop((r.ingredients || '').split('\n')); n++; }); toast(n ? 'Ingrédients de ' + n + ' recette(s) ajoutés' : 'Aucune recette enregistrée dans ce menu'); saveR(); },
   recShop: el => { const r = S.recipes.find(x => x.id === el.dataset.id); addShop((r.ingredients || '').split('\n')); toast('Ajouté aux courses ✓'); saveR(); },
   shopTick: el => { const s = S.shopping.find(x => x.id === el.dataset.id); s.done = !s.done; saveR(); },
+  panPhotoDel: el => { if (S.pantryPhotos) delete S.pantryPhotos[el.dataset.z]; saveR(); },
   panDel: el => { S.pantry = S.pantry.filter(p => p.id !== el.dataset.id); saveR(); },
   panVite: el => { const p = S.pantry.find(x => x.id === el.dataset.id); p.vite = !p.vite; saveR(); },
   ideaShop: el => { addShop(el.dataset.m.split('|')); toast('Ajouté aux courses ✓'); saveR(); },
@@ -1310,6 +1346,7 @@ function readReview(r) {
 const CHG = {
   rest: el => { const dd = day(today()); dd.rest = el.checked; if (el.checked) toast('Repos noté. Prendre soin de soi fait partie de la discipline 🌙'); saveR(); },
   ideaSt: el => { const i = S.ideas.find(x => x.id === el.dataset.id); i.status = el.value; saveR(); },
+  panPhoto: el => { const f = el.files[0]; el.value = ''; if (f) pantryPhoto(f); },
   importFile: el => { const f = el.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importData(r.result); r.readAsText(f); }
 };
 const FORMS = {
