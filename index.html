@@ -923,8 +923,8 @@ function modPilot(u) {
   const isBiz = u.cat === 'business';
   const rev = monthRev(u.id, mk);
   return `${isBiz ? `<section class="card"><div class="row between"><h3>Chiffre d'affaires du mois</h3>${addBtn('revenue', 'Revenu', {uni: u.id, date: t0})}</div><p><b style="font-size:24px">${eur(rev)}</b>${+u.revTarget ? ` <span class="mut">/ ${eur(u.revTarget)}</span>` : ''}</p>${+u.revTarget ? bar(pct(rev, u.revTarget)) : '<p class="xs mut">Fixe un objectif mensuel avec « Modifier ».</p>'}</section>` : ''}
-  <section class="card"><div class="row between"><h3>Indicateurs</h3>${addBtn('kpis', 'Indicateur', {uni: u.id})}</div>
-    ${kp.map(k => `<button class="list-item" data-act="edit" data-c="kpis" data-id="${k.id}" style="display:block"><div class="row between"><span>${esc(k.name)}</span><b>${esc(k.value || 0)}${+k.target ? ' / ' + esc(k.target) : ''} ${esc(k.unit)}</b></div>${+k.target ? bar(pct(+k.value, +k.target)) : ''}</button>`).join('') || '<p class="empty">Aucun indicateur. Ex. : abonnés, prospects contactés, ventes.</p>'}</section>
+  ${u.cat === 'perso' ? persoWeek(u) : `<section class="card"><div class="row between"><h3>Indicateurs</h3>${addBtn('kpis', 'Indicateur', {uni: u.id})}</div>
+    ${kp.map(k => `<button class="list-item" data-act="edit" data-c="kpis" data-id="${k.id}" style="display:block"><div class="row between"><span>${esc(k.name)}</span><b>${esc(k.value || 0)}${+k.target ? ' / ' + esc(k.target) : ''} ${esc(k.unit)}</b></div>${+k.target ? bar(pct(+k.value, +k.target)) : ''}</button>`).join('') || '<p class="empty">Aucun indicateur. Ex. : abonnés, prospects contactés, ventes.</p>'}</section>`}
   <section class="card"><div class="row between"><h3>Objectifs</h3><button class="btn sm" data-act="newGoal" data-uni="${u.id}">+ Objectif</button></div>
     ${goals.map(g => `<a class="list-item" href="#objectifs" style="display:block;color:inherit;text-decoration:none"><div class="row between"><span>${esc(g.title)}</span><b>${goalProgress(g)}%</b></div>${bar(goalProgress(g))}</a>`).join('') || '<p class="empty">Aucun objectif lié.</p>'}</section>
   <section class="card"><div class="row between"><h3>Échéances et tâches</h3><button class="btn sm" data-act="newTask" data-d="" data-uni="${u.id}">+ Tâche</button></div>
@@ -1016,6 +1016,22 @@ MOD.perf = u => {
   <section class="card"><h3>Mes meilleures vidéos</h3>${top.length ? `<div class="bars">${top.map(v => `<div class="r"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v.title)}</span><div class="bar"><i style="width:${pct(+v.views || 0, mx)}%"></i></div><span>${(+v.views || 0).toLocaleString('fr-FR')}</span></div>`).join('')}</div>` : '<p class="empty">Renseigne les vues de tes vidéos publiées pour voir le classement.</p>'}</section>
   <section class="card"><div class="row between"><h3>Commissions encaissées</h3>${addBtn('revenue', 'Commission', {uni: u.id, date: today(), label: 'Commission TikTok Shop'})}</div>${S.revenue.filter(r => r.uni === u.id).map(r => `<button class="list-item" data-act="edit" data-c="revenue" data-id="${r.id}"><span class="grow">${esc(r.label)}<div class="xs mut">${esc(fmtDate(r.date))}</div></span><b>${eur(r.amount)}</b></button>`).join('') || '<p class="empty">Aucune commission enregistrée.</p>'}</section>`;
 };
+
+/* Vie perso : ma semaine dans ce domaine, sans chiffres froids */
+function persoWeek(u) {
+  const t0 = today(), w = monday(t0), days = [...Array(7)].map((_, i) => addDays(w, i));
+  const mine = S.tasks.filter(t => t.uni === u.id);
+  const doneOn = d => mine.filter(t => isRec(t) ? (t.doneDates || {})[d] : t.done && t.doneDay === d);
+  const n = days.reduce((a, d) => a + doneOn(d).length, 0);
+  let last = null; for (let i = 0; i < 60 && !last; i++) { const d = addDays(t0, -i); if (doneOn(d).length) last = d; }
+  const next = sortTasks(mine.filter(t => !isDone(t, t.date || t0))).map(t => { for (let i = 0; i < 31; i++) { const d = addDays(t0, i); if (occurs(t, d) && !isDone(t, d)) return {t, d}; } return null; }).filter(Boolean).sort((a, b) => a.d < b.d ? -1 : 1)[0];
+  const msg = n >= 3 ? 'Tu prends vraiment soin de ce domaine cette semaine.' : n ? 'Un beau moment déjà vécu cette semaine.' : last ? 'Dernier moment le ' + fmtDate(last) + '. Et si tu t\'en offrais un ?' : 'Pas encore de moment noté ici. Commence petit.';
+  return `<section class="card"><h3>Ma semaine ${esc(u.icon)}</h3>
+    <div class="row" style="gap:8px;margin:12px 0;flex-wrap:nowrap">${days.map(d => `<div style="flex:1;text-align:center"><div class="xs mut">${DSHORT[dow(d)]}</div><div style="width:30px;height:30px;margin:4px auto 0;border-radius:50%;display:grid;place-items:center;${doneOn(d).length ? `background:${esc(u.color)};color:#fff` : 'border:1px solid var(--line)'}${d === t0 ? ';outline:2px solid var(--gold);outline-offset:2px' : ''}">${doneOn(d).length ? '✓' : ''}</div></div>`).join('')}</div>
+    <p class="sm">${esc(msg)}</p>
+    ${next ? `<p class="xs mut">Prochain moment prévu : ${esc(next.t.title)}, ${next.d === t0 ? 'aujourd\'hui' : esc(fmtDate(next.d))}.</p>` : `<button class="btn sec sm" data-act="newTask" data-d="${t0}" data-uni="${u.id}" style="margin-top:6px">+ Prévoir un moment</button>`}
+  </section>`;
+}
 
 /* --- Formation --- */
 const fHours = f => (S.hours || []).filter(h => h.f === f.id).reduce((a, h) => a + (+h.h || 0), 0);
