@@ -201,6 +201,8 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .tl-h small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
 .tl-soft{padding:10px 0;color:var(--mut)}.tl-soft .tl-h{padding-top:0;color:var(--mut)}
 .mic-btn{width:44px;height:44px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);background:var(--card);color:var(--ink);font-size:19px;box-shadow:var(--shadow)}
+.mic-fab{bottom:calc(166px + env(safe-area-inset-bottom));width:50px;height:50px;right:21px;font-size:22px;background:var(--card);color:var(--ink);border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);box-shadow:var(--shadow)}
+@media (min-width:900px){.mic-fab{bottom:96px}}
 /* Options d'habillage */
 :root.bgc:not(.dk){--bg:#ffffff;--card:rgba(255,255,255,.92)}
 :root.bgc:not(.dk) body{background:radial-gradient(1000px 600px at 110% -10%,color-mix(in srgb,var(--acc) 6%,transparent),transparent 60%),radial-gradient(800px 500px at -20% 30%,color-mix(in srgb,var(--gold) 7%,transparent),transparent 60%),#fff;background-attachment:fixed}
@@ -222,6 +224,7 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 <body>
 <main id="main" class="wrap"><p class="mut">Chargement de ton cockpit…</p></main>
 <button class="fab" id="fab" aria-label="Ajout rapide">+</button>
+<button class="fab mic-fab" id="micFab" aria-label="Dicter une tâche">🎙</button>
 <nav class="tabs" id="tabs"></nav>
 <div id="layer"></div>
 <script>
@@ -1389,9 +1392,17 @@ function viewSettings() {
     <div class="fld"><label for="s_hd">Temps disponible par défaut (heures)</label><input id="s_hd" type="number" data-set="hoursDefault" value="${esc(st.hoursDefault)}"></div></section>
   <section class="card"><h3>Rappels</h3>
     <div class="fld"><label for="s_mo">Rappel du matin « Mon cockpit m'attend »</label><input id="s_mo" type="time" data-set="morning" value="${esc(st.morning)}"></div>
-    <p class="sm mut">Les rappels de tâches se règlent dans chaque tâche (champ « Rappel à »). Ils s'affichent quand l'application est ouverte, et en notification si ton téléphone l'autorise.</p>
-    <div class="row"><button class="btn sec sm" data-act="notifOn">Activer les notifications</button><button class="btn sec sm" data-act="ics">Exporter mes rappels vers mon agenda (.ics)</button></div>
-    <p class="xs mut">Le fichier .ics s'importe dans l'agenda de ton téléphone : tes rappels sonneront même application fermée.</p></section>
+    <p class="sm">Notifications : <b>${typeof Notification === 'undefined' ? 'non disponibles ici' : Notification.permission === 'granted' ? 'activées ✓' : Notification.permission === 'denied' ? 'bloquées (à réautoriser dans les réglages du navigateur)' : 'pas encore activées'}</b></p>
+    <div class="fld chk"><label><input type="checkbox" data-chg="notifAtTime" ${st.notifAtTime !== false ? 'checked' : ''}> Me prévenir à l'heure de chaque tâche qui a une heure</label></div>
+    <p class="sm mut">Chaque matin à l'heure ci-dessus : le résumé du jour J (tâches, objectifs à échéance, évaluations, relances, tournages…). Une tâche peut aussi avoir son propre « Rappel à ».</p>
+    <div class="row"><button class="btn sm" data-act="notifOn">Activer les notifications</button><button class="btn sec sm" data-act="notifTest">Tester</button></div>
+    <p class="xs mut" style="margin-top:10px">Appli fermée, Android peut vérifier ton agenda de temps en temps, sans heure garantie. Pour des alertes à l'heure exacte même appli fermée, ajoute tes tâches à l'agenda de ton téléphone :</p>
+    <button class="btn sec sm" data-act="ics">Exporter vers mon agenda (.ics)</button>
+    <h3 style="font-size:18px;margin-top:16px">Dictée</h3>
+    <div class="fld chk"><label><input type="checkbox" data-chg="flag" data-k="voiceReview" ${st.voiceReview ? 'checked' : ''}> Me montrer les tâches avant de les ranger</label></div>
+    <div class="fld chk"><label><input type="checkbox" data-chg="flag" data-k="autoRem" ${st.autoRem ? 'checked' : ''}> Ajouter un rappel quand je dicte une heure</label></div>
+    <p class="xs mut">Astuce : sur Android, garde le doigt appuyé sur l'icône de l'appli pour « Dicter une tâche » directement.</p>
+    </section>
   <section class="card"><div class="row between"><h3>Mes univers</h3><button class="btn sm" data-act="newUni" data-cat="perso">+ Univers</button></div>
     ${S.universes.map(u => `<div class="list-item"><button class="grow" style="text-align:left" data-act="edit" data-c="universes" data-id="${u.id}"><span class="dot" style="background:${esc(u.color)}"></span>${esc(u.icon)} ${esc(u.name)} <span class="xs mut">· ${u.cat === 'business' ? 'Business' : u.cat === 'formation' ? 'Formation' : 'Vie perso'}</span></button><button class="icon-btn" data-act="uniUp" data-id="${u.id}" aria-label="Monter">↑</button></div>`).join('')}</section>
   <section class="card"><h3>Mes données</h3><p class="sm" id="storeStatus"></p>
@@ -1441,7 +1452,7 @@ function openVoice(uniId, date) {
     <div class="row"><button class="btn" data-act="voiceParse">Transformer en tâches</button><button class="btn sec" data-act="voiceClose">Fermer</button></div>`);
 }
 const MOTS_UNI = [['va', /client|prospect|devis|facture client|instagram|linkedin|relanc/], ['tiktok', /tiktok|video|tournage|tourner|montage|monter|collab|produit/], ['formation', /formation|cours|module|chapitre|examen|revis/], ['sport', /sport|courir|course a pied|seance|marche|yoga|muscu|piscine|velo/], ['alim', /courses|repas|cuisin|recette|menu|manger/], ['lecture', /lire|livre|lecture|chapitre du livre/], ['maison', /menage|lessive|linge|aspirateur|ranger|vaisselle|maison|repasser/], ['finances', /budget|banque|impot|epargne|depense|compte/], ['social', /maman|papa|famille|linda|amie?|anniversaire|soiree|diner avec/], ['bienetre', /meditation|bain|massage|repos|sieste|pour moi/]];
-function parseVoice(txt) {
+function parseVoiceOld(txt) {
   const t0 = today();
   const parts = txt.split(/(?:[.;!?\n]+|\bpuis\b|\bensuite\b|\bet après\b|\baprès ça\b|\bnouvelle tâche\b|\bet aussi\b)/i).map(s => s.trim()).filter(s => s.length > 2);
   return parts.map(p => {
@@ -1465,10 +1476,10 @@ function parseVoice(txt) {
     return {title: s.charAt(0).toUpperCase() + s.slice(1), date, time, rem, uni: Voice.uni || u};
   }).filter(x => x.title.length > 1);
 }
-function voiceReview() {
+async function voiceReview() {
   const txt = (voiceBox() || {}).value || '';
   if (Voice.on) { try { Voice.kind === 'claude' ? Voice.claude.stop() : Voice.rec && Voice.rec.stop(); } catch (e) {} }
-  const list = parseVoice(txt);
+  const list = await smartParse(txt);
   if (!list.length) return toast('Je n\'ai pas trouvé de tâche. Parle ou écris d\'abord.');
   const t0 = today();
   sheet(`<h3>${list.length} tâche${list.length > 1 ? 's' : ''} trouvée${list.length > 1 ? 's' : ''}</h3><p class="sm mut">Vérifie, corrige si besoin, puis ajoute.</p>
@@ -1481,13 +1492,148 @@ function voiceReview() {
       el.querySelectorAll('.v-row').forEach((r, i) => {
         const [keep, ti, da, tm] = r.querySelectorAll('input'), un = r.querySelector('select').value, top = r.querySelector('.v-top').checked;
         if (!keep.checked || !ti.value.trim()) return;
-        const t = newTask({title: ti.value.trim(), date: da.value || null, time: tm.value, rem: list[i].rem && tm.value ? tm.value : '', uni: un});
+        const t = newTask({title: ti.value.trim(), date: da.value || null, time: tm.value, dur: list[i].dur || 30, ess: !!list[i].ess, rem: list[i].rem && tm.value ? tm.value : '', uni: un});
         if (top && t.date === t0 && dd.top3.filter(Boolean).length < 3) { dd.top3 = dd.top3.filter(Boolean); dd.top3.push(t.id); }
         n++;
       });
       closeSheet(); saveR(); toast(n + ' tâche(s) ajoutée(s) ✓');
     };
   });
+}
+
+/* ===== Capture vocale intelligente ===== */
+const NUMW = {un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,'dix-sept':17,'dix-huit':18,'dix-neuf':19,vingt:20,'vingt et une':21,'vingt-et-une':21,'vingt-deux':22,'vingt-trois':23,trente:30,'quarante-cinq':45,quarante:40,cinquante:50};
+const MONTHS_N = ['janvier','fevrier','mars','avril','mai','juin','juillet','aout','septembre','octobre','novembre','decembre'];
+function wordsToNum(s) { return s.replace(/\b(vingt[- ]et[- ]une|vingt-deux|vingt-trois|dix-sept|dix-huit|dix-neuf|quarante-cinq|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante)\b(?=\s*(h\b|heures?|minutes?|min\b|jours?|semaines?|et demie|et quart|moins le quart))/gi, w => NUMW[w.toLowerCase().replace(/ /g, '-')] ?? NUMW[w.toLowerCase()] ?? w)
+  .replace(/\bmidi et demi(e)?\b/gi, '12h30').replace(/\bminuit\b/gi, '0h'); }
+/* mots appris : les mots des tâches déjà classées */
+function learnedUni() {
+  const m = {}; S.tasks.forEach(t => { if (!t.uni) return; norm(t.title).split(' ').filter(w => w.length > 4).forEach(w => { (m[w] = m[w] || {})[t.uni] = (m[w][t.uni] || 0) + 1; }); }); return m;
+}
+const KW = {
+  va: 'client cliente prospect prospecter prospection devis facture factur instagram linkedin relance relancer rdv-client offre tarif proposition contrat mission assistante administratif secretariat mail-client canva post publication',
+  tiktok: 'tiktok video videos tournage tourner tourne montage monter live collab collaboration produit produits echantillon commission pepites glow script hook unboxing',
+  projets: 'projet business idee lancer site boutique',
+  formation: 'formation cours module chapitre examen reviser revision devoir diplome certification coworking webinaire atelier apprendre',
+  sport: 'sport courir course footing seance marche marcher yoga pilates muscu musculation salle piscine nager velo gym etirement fitness abdos',
+  alim: 'courses repas cuisiner cuisine recette menu manger diner dejeuner batch meal supermarche marche-alimentaire',
+  bienetre: 'dentiste medecin docteur kine osteo gyneco ophtalmo rdv-medical meditation mediter bain massage repos sieste detente spa manucure coiffeur soin journal respiration',
+  lecture: 'lire livre lecture roman bibliotheque chapitre-livre club-lecture',
+  social: 'maman papa mere pere soeur frere famille enfant enfants linda amie amis copine anniversaire soiree sortie cinema restaurant appeler-maman',
+  maison: 'menage lessive linge aspirateur ranger rangement vaisselle repasser repassage poubelle nettoyer salle-de-bain cuisine-nettoyer bricolage plombier',
+  finances: 'budget banque impot impots epargne depense compte paiement payer facture-edf loyer assurance mutuelle remboursement caf'
+};
+function guessUni(title) {
+  const n = norm(title), words = n.split(' '), sc = {};
+  for (const u of S.universes) {
+    let k = 0;
+    const nm = norm(u.name).split(' ').filter(w => w.length > 3);
+    nm.forEach(w => { if (words.includes(w) || n.includes(w)) k += 3; });
+    (KW[u.id] || '').split(' ').forEach(w => { const ww = w.replace(/-/g, ' '); if (ww.includes(' ') ? n.includes(ww) : words.some(x => x === ww || (ww.length > 4 && x.startsWith(ww.slice(0, -1))))) k += 2; });
+    if (k) sc[u.id] = k;
+  }
+  const L = learnedUni(); words.forEach(w => { const e = L[w]; if (e) for (const id in e) sc[id] = (sc[id] || 0) + Math.min(2, e[id] * .5); });
+  const best = Object.entries(sc).sort((a, b) => b[1] - a[1])[0];
+  return best && best[1] >= 1.5 ? best[0] : '';
+}
+function parseOne(p, t0) {
+  let s = ' ' + wordsToNum(p) + ' ', date = t0, time = '', dur = 0, dateSet = false;
+  const n = () => norm(s);
+  const cut = rx => { s = s.replace(rx, ' '); };
+  const WD = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+  let m;
+  if (/apres[ -]?demain/.test(n())) { date = addDays(t0, 2); dateSet = true; cut(/après[- ]?demain/i); }
+  else if (/\bdemain\b/.test(n())) { date = addDays(t0, 1); dateSet = true; cut(/\bdemain\b/i); }
+  else if (/aujourd ?hui|tout a l heure|tout de suite|maintenant/.test(n())) { dateSet = true; cut(/aujourd'?\s?hui|tout à l'heure|tout de suite|maintenant/i); }
+  if (!dateSet && (m = s.match(/\bdans (\d+) (jours?|semaines?)\b/i))) { date = addDays(t0, +m[1] * (/sem/i.test(m[2]) ? 7 : 1)); dateSet = true; cut(m[0]); }
+  if (!dateSet && /semaine prochaine/.test(n())) { date = addDays(monday(t0), 7); dateSet = true; cut(/la semaine prochaine|semaine prochaine/i); }
+  if (!dateSet && (m = s.match(/\b(?:le )?(\d{1,2}|1er|premier) (janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)\b/i))) {
+    const d0 = parse(t0), dd = /^(1er|premier)$/i.test(m[1]) ? 1 : +m[1], mo = MONTHS_N.indexOf(norm(m[2]));
+    let d = new Date(d0.getFullYear(), mo, dd); if (ymd(d) < t0) d = new Date(d0.getFullYear() + 1, mo, dd); date = ymd(d); dateSet = true; cut(m[0]);
+  }
+  if (!dateSet) { const w = WD.findIndex(d => new RegExp('\\b' + d + '\\b').test(n())); if (w >= 0) { const nextWeek = new RegExp(WD[w] + ' prochain').test(n()); let d = addDays(t0, 1); while (dow(d) !== w) d = addDays(d, 1); if (nextWeek && addDays(d, 0) < addDays(t0, 7) && dow(t0) !== w && false) d = addDays(d, 7); date = d; dateSet = true; cut(new RegExp('\\b(ce |le )?' + WD[w] + '( prochain| matin| soir| après-midi)?\\b', 'i')); if (/matin/.test(n()) === false && new RegExp(WD[w] + ' matin').test(norm(p))) time = '09:00'; } }
+  if (!dateSet && (m = s.match(/\ble (\d{1,2})(?:er)?\b(?!\s*h)/i)) && +m[1] >= 1 && +m[1] <= 31) { const d0 = parse(t0); let d = new Date(d0.getFullYear(), d0.getMonth(), +m[1]); if (ymd(d) < t0) d = new Date(d0.getFullYear(), d0.getMonth() + 1, +m[1]); date = ymd(d); dateSet = true; cut(m[0]); }
+  // plage horaire « de 10 h à 11 h 30 »
+  if ((m = s.match(/\bde (\d{1,2})\s*(?:h|heures?|:)\s*(\d{2})? ?(?:à|a|jusqu'à) (\d{1,2})\s*(?:h|heures?|:)\s*(\d{2})?/i))) { time = pad(+m[1]) + ':' + pad(+(m[2] || 0)); dur = (+m[3] * 60 + +(m[4] || 0)) - (+m[1] * 60 + +(m[2] || 0)); cut(m[0]); }
+  if (!time && (m = s.match(/(?:\s(?:à|a|vers|pour))?\s*\b(\d{1,2})\s*(?:h|heures?|:)\s*(\d{2}|et demie?|et quart|moins le quart)?\b/i)) && +m[1] < 24) {
+    let h = +m[1], mi = 0; const q = (m[2] || '').toLowerCase();
+    if (/demi/.test(q)) mi = 30; else if (/et quart/.test(q)) mi = 15; else if (/moins/.test(q)) { h -= 1; mi = 45; } else mi = +(q || 0);
+    if (h < 8 && /apres[ -]?midi|soir/.test(n())) h += 12;
+    time = pad(h) + ':' + pad(mi); cut(m[0]);
+  }
+  if (!time) { const P = [[/\bà midi\b|\bmidi\b/i, '12:00'], [/\b(en )?fin de matinée\b/i, '11:00'], [/\b(ce |le |en |dans la )?matin(ée)?\b/i, '09:00'], [/\b(cet |l'|en |dans l')?après[- ]?midi\b/i, '14:00'], [/\b(en )?fin de journée\b/i, '17:30'], [/\b(ce |le )?soir\b/i, '19:00']]; for (const [rx, v] of P) if (rx.test(s)) { time = v; cut(rx); break; } }
+  else cut(/\b(ce |le )?(matin|soir)\b|\b(cet |l')?après[- ]?midi\b/i);
+  if (!dur && (m = s.match(/\b(?:pendant|durant|pour|en) (\d+)\s*(min(?:utes?)?|h(?:eures?)?)\b/i))) { dur = +m[1] * (/^h/i.test(m[2]) ? 60 : 1); cut(m[0]); }
+  else if (!dur && /pendant une heure|pendant 1 heure/i.test(s)) { dur = 60; cut(/pendant une heure/i); }
+  const rem = /rappel|rappelle|préviens|n'oublie/i.test(p);
+  const ess = /important|essentiel|urgent|absolument|priorit/i.test(p);
+  s = s.replace(/\b(c'est )?(très |super )?(important|urgent|essentiel)\b|\babsolument\b|\ben priorité\b/gi, ' ');
+  s = s.replace(/^\s*(et\s+|alors\s+|donc\s+|euh\s+|bon\s+)*(il faut (absolument )?que je(?! (prenne|fasse|passe|aille|mette|voie|fixe)\b)|il faut(?! (absolument )?que je)|faut que je|je dois|j'ai|je veux|je vais|je voudrais|penser à|pense à|n'oublie pas de|ne pas oublier de|rappelle[- ]moi de|rappelle[- ]moi|mets?[- ]moi un rappel pour|mets?[- ]moi|ajoute|note|rajoute|programme|planifie|rappel\s*:?)\s+/i, ' ');
+  s = s.replace(/^\s*(il faut (absolument )?)?que je (prenne|fasse|passe|aille|mette|voie|fixe)\b/i, (m, x, y, v) => ' ' + ({prenne:'prendre', fasse:'faire', passe:'passer', aille:'aller', mette:'mettre', voie:'voir', fixe:'fixer'})[v.toLowerCase()]);
+  s = s.replace(/^\s*(de |d')/i, ' ').replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim().replace(/^[,.\s]+|[,.\s]+$/g, '');
+  if (!s) return null;
+  return {title: s.charAt(0).toUpperCase() + s.slice(1), date, time, dur: dur || 0, rem: rem && time ? time : '', ess, uni: guessUni(s + ' ' + p), dateSet};
+}
+function parseVoice(txt) {
+  const t0 = today();
+  const parts = String(txt || '').split(/(?:[.;!?\n]+|\bpuis\b|\bensuite\b|\bet après\b|\baprès ça\b|\bnouvelle tâche\b|\bet aussi\b|\bet enfin\b|\bautre chose\b)/i).map(x => x.trim()).filter(x => x.length > 2);
+  return parts.map(p => parseOne(p, t0)).filter(Boolean).map(x => {
+    if (Voice.uni) x.uni = Voice.uni;
+    if (Voice.date && !x.dateSet) x.date = Voice.date;
+    return x;
+  });
+}
+/* Avec Claude (version Claude) : compréhension fine ; sinon analyse locale */
+let SMART = null;
+(async () => { try { if (window.claude && window.claude.use) SMART = await window.claude.use('sample'); } catch (e) {} })();
+async function smartParse(txt) {
+  const local = parseVoice(txt);
+  if (!SMART || S.settings.smartOff) return local;
+  const t0 = today();
+  try {
+    const cats = S.universes.map(u => u.id + ' = ' + u.name).join('; ');
+    const out = await SMART.json(`Tu transformes une dictée vocale en tâches pour un agenda personnel, en français.
+Aujourd'hui : ${DAYS[dow(t0)]} ${t0}. Catégories (id = nom) : ${cats}.
+Pour chaque tâche distincte, donne : title (court, à l'infinitif, sans date ni heure), date (AAAA-MM-JJ, aujourd'hui si rien n'est dit), time ("HH:MM" ou ""), dur (minutes, 0 si inconnu), uni (un id de la liste, ou "" si aucun ne convient), ess (true si dit important ou urgent).
+"matin" = 09:00, "midi" = 12:00, "après-midi" = 14:00, "soir" = 19:00 si aucune heure précise.
+Réponds uniquement avec un tableau JSON, par ex. [{"title":"Appeler la banque","date":"${addDays(t0, 1)}","time":"10:00","dur":0,"uni":"finances","ess":false}].
+Dictée : """${String(txt).slice(0, 3000)}"""`, {modelTier: 'quick'});
+    if (!Array.isArray(out) || !out.length) return local;
+    const ids = new Set(S.universes.map(u => u.id));
+    return out.filter(x => x && x.title).slice(0, 20).map((x, i) => ({
+      title: String(x.title).slice(0, 140), date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : t0, time: /^\d{2}:\d{2}$/.test(x.time) ? x.time : '',
+      dur: Math.max(0, Math.min(600, +x.dur || 0)), uni: Voice.uni || (ids.has(x.uni) ? x.uni : ''), ess: !!x.ess, rem: (local[i] || {}).rem ? x.time : '', dateSet: true
+    }));
+  } catch (e) { return local; }
+}
+/* Capture rapide : un toucher, on parle, c'est rangé */
+let lastCapture = [];
+function captureOpen(fromBtn) {
+  Voice.uni = ''; Voice.date = ''; Voice.quick = true;
+  sheet(`<div style="text-align:center"><h3>Je t'écoute…</h3><p class="sm mut">Dis ta tâche avec le jour et l'heure si tu veux. Exemple : « Rendez-vous chez le dentiste jeudi à 14 h 30, puis appeler Linda demain soir ».</p>
+    ${Voice.kind ? `<button id="vMic" class="btn" data-act="voiceMic" style="width:120px;height:120px;border-radius:50%;margin:16px auto;font-size:40px;display:flex" aria-pressed="false">🎙<span class="sr" style="position:absolute;left:-9999px">Toucher pour parler</span></button>` : '<p class="notice">Utilise le micro 🎙 de ton clavier dans la zone ci-dessous.</p>'}
+    <p id="vLive" class="sm" style="min-height:1.5em;font-style:italic;color:var(--gold)" aria-live="polite"></p></div>
+    <textarea id="vTxt" rows="3" placeholder="Ou écris ici…" aria-label="Ta dictée"></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn" data-act="captureGo" style="flex:1">✓ Ranger dans mon planning</button><button class="btn sec" data-act="voiceClose">Fermer</button></div>
+    <p class="xs mut" style="margin-top:8px">${SMART ? 'Claude comprend ta phrase et range chaque tâche.' : 'L\'appli repère le jour, l\'heure et la catégorie.'} Tu pourras corriger juste après.</p>`);
+  if (fromBtn && Voice.kind) voiceToggle();
+}
+async function captureGo() {
+  const txt = (voiceBox() || {}).value || '';
+  if (Voice.on) { try { Voice.kind === 'claude' ? await Voice.claude.stop() : Voice.rec && Voice.rec.stop(); } catch (e) {} await new Promise(r => setTimeout(r, 400)); }
+  const full = (voiceBox() || {}).value || txt;
+  if (!full.trim()) return toast('Je n\'ai rien entendu. Réessaie ou écris ta tâche.');
+  const L = $('#layer .sheet'); if (L) L.innerHTML = '<h3>Je range tout ça…</h3><p class="mut">Un instant.</p>';
+  const list = await smartParse(full);
+  if (!list.length) { closeSheet(); return toast('Je n\'ai pas trouvé de tâche dans ta phrase.'); }
+  if (S.settings.voiceReview) { Voice.uni = ''; Voice.date = ''; openVoice(); const b = voiceBox(); if (b) b.value = full; return voiceReview(); }
+  const t0 = today();
+  lastCapture = list.map(x => newTask({title: x.title, date: x.date || t0, time: x.time || '', dur: x.dur || 30, rem: x.rem || (x.time && S.settings.autoRem ? x.time : ''), uni: x.uni || '', ess: !!x.ess}).id);
+  Store.save(); render();
+  const ts = lastCapture.map(findT).filter(Boolean);
+  sheet(`<h3>✓ ${ts.length} tâche${ts.length > 1 ? 's' : ''} rangée${ts.length > 1 ? 's' : ''}</h3>
+    ${ts.map(t => `<div class="list-item"><span class="grow"><b>${esc(t.title)}</b><div class="xs mut">${t.date === t0 ? 'Aujourd\'hui' : esc(fmtLong(t.date))}${t.time ? ' à ' + esc(t.time.replace(':', ' h ')) : ''}${t.uni ? ' · ' + esc(uniLabel(t.uni)) : ' · sans catégorie'}${t.ess ? ' · importante' : ''}</div></span><button class="btn ghost sm" data-act="captureEdit" data-id="${t.id}">Modifier</button></div>`).join('')}
+    <div class="row" style="margin-top:14px"><button class="btn" data-act="close">Parfait</button><button class="btn sec" data-act="capture">🎙 Encore une</button><button class="btn ghost" data-act="captureUndo">Annuler</button></div>`);
 }
 
 /* ---------- Actions ---------- */
@@ -1532,6 +1678,10 @@ function addShop(lines) { lines.map(x => x.trim()).filter(Boolean).forEach(t => 
 const ACT = {
   close: () => closeSheet(),
   voice: el => openVoice(el.dataset.uni, el.dataset.d),
+  capture: () => captureOpen(true),
+  captureGo: () => captureGo(),
+  captureEdit: el => openForm('tasks', el.dataset.id),
+  captureUndo: () => { S.tasks = S.tasks.filter(t => !lastCapture.includes(t.id)); S.days[today()] && (S.days[today()].top3 = S.days[today()].top3.filter(id => !lastCapture.includes(id))); lastCapture = []; closeSheet(); saveR(); toast('Annulé'); },
   voiceMic: () => voiceToggle(),
   voiceParse: () => voiceReview(),
   voiceAgain: () => openVoice(Voice.uni, Voice.date),
@@ -1620,8 +1770,9 @@ const ACT = {
   uniUp: el => { const i = S.universes.findIndex(u => u.id === el.dataset.id); if (i > 0) { const [u] = S.universes.splice(i, 1); S.universes.splice(i - 1, 0, u); saveR(); } },
   notifOn: async () => {
     if (!('Notification' in window)) return toast('Les notifications ne sont pas disponibles ici. Utilise l\'export .ics.');
-    try { const p = await Notification.requestPermission(); S.settings.notif = p === 'granted'; Store.save(); toast(p === 'granted' ? 'Notifications activées ✓' : 'Notifications refusées par le navigateur. L\'export .ics reste possible.'); } catch (e) { toast('Notifications bloquées ici. Utilise l\'export .ics.'); }
+    try { const p = await Notification.requestPermission(); S.settings.notif = p === 'granted'; Store.save(); if (p !== 'granted') return toast('Notifications refusées par le navigateur. L\'export vers l\'agenda reste possible.'); const bg = await registerBackground(); pushAgenda(); notify('Notifications activées ✓', bg ? 'Je te préviendrai aussi appli fermée, quand ton téléphone le permet.' : 'Je te préviens quand l\'appli est ouverte ou en arrière-plan.'); render(); } catch (e) { toast('Notifications bloquées ici. Utilise l\'export vers l\'agenda.'); }
   },
+  notifTest: () => notify('⏰ Test DISCIPLINE 2027', 'Tes rappels s\'afficheront comme ceci.'),
   ics: () => download('discipline2027-rappels.ics', buildIcs(), 'text/calendar'),
   export: () => download('discipline2027-sauvegarde-' + today() + '.json', JSON.stringify(S, null, 1), 'application/json'),
   copyData: async () => { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Sauvegarde copiée. Colle-la dans une note ou un mail à toi-même.'); } catch (e) { toast('Copie impossible ici. Utilise l\'export.'); } },
@@ -1633,6 +1784,8 @@ function readReview(r) {
   r.next = [...document.querySelectorAll('[data-rvn]')].map(n => n.value.trim());
 }
 const CHG = {
+  notifAtTime: el => { S.settings.notifAtTime = el.checked; Store.save(); },
+  flag: el => { S.settings[el.dataset.k] = el.checked; Store.save(); },
   rest: el => { const dd = day(today()); dd.rest = el.checked; if (el.checked) toast('Repos noté. Prendre soin de soi fait partie de la discipline 🌙'); saveR(); },
   ideaSt: el => { const i = S.ideas.find(x => x.id === el.dataset.id); i.status = el.value; saveR(); },
   panPhoto: el => { const f = el.files[0]; el.value = ''; if (f) pantryPhoto(f); },
@@ -1683,6 +1836,11 @@ function buildIcs() {
     const rr = r.t === 'daily' ? 'FREQ=DAILY' : r.t === 'weekdays' ? 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR' : r.t === 'weekly' ? 'FREQ=WEEKLY;BYDAY=' + (r.days || []).map(d => BY[d]).join(',') : r.t === 'monthly' ? 'FREQ=MONTHLY' : '';
     ev(t.id, t.title, start, time, t.dur, rr, before);
   });
+  const ad = (id, title, d) => { L.push('BEGIN:VEVENT', 'UID:' + id + '@discipline2027', 'DTSTAMP:' + dt(today(), '00:00'), 'DTSTART;VALUE=DATE:' + d.replace(/-/g, ''), 'SUMMARY:' + icsEsc(title), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(title), 'TRIGGER:PT9H', 'END:VALARM', 'END:VEVENT'); };
+  S.tasks.filter(t => !isRec(t) && !t.done && t.date && t.date >= today() && !t.time && !t.rem).forEach(t => ad(t.id, t.title, t.date));
+  S.goals.filter(g => g.deadline && g.deadline >= today()).forEach(g => ad('g' + g.id, 'Échéance objectif : ' + g.title, g.deadline));
+  S.formations.forEach(f => (f.evals || []).filter(e => e.d >= today() && !e.done).forEach(e => ad('e' + e.id, e.t + ' (' + f.title + ')', e.d)));
+  S.collabs.filter(c => c.deadline && c.deadline >= today()).forEach(c => ad('c' + c.id, 'Collaboration : ' + c.brand, c.deadline));
   if (S.settings.morning) ev('matin', 'Mon cockpit DISCIPLINE 2027 m\'attend', today(), S.settings.morning, 5, 'FREQ=DAILY', 0);
   let d = today(); while (dow(d) !== +S.settings.reviewDay) d = addDays(d, 1);
   ev('bilan', 'Mon rendez-vous du dimanche avec moi-même', d, '18:00', 30, 'FREQ=WEEKLY;BYDAY=' + BY[+S.settings.reviewDay], 0);
@@ -1691,7 +1849,7 @@ function buildIcs() {
 }
 /* Rappels pendant que l'application est ouverte */
 function notified() { try { return JSON.parse(localStorage.getItem('d27.notif') || '{}'); } catch (e) { return notified.mem || (notified.mem = {}); } }
-function markNotified(o) { try { localStorage.setItem('d27.notif', JSON.stringify(o)); } catch (e) { notified.mem = o; } }
+function markNotified(o) { try { caches && caches.open('d27-agenda').then(c => c.put('./sent.json', new Response(JSON.stringify(o)))).catch(() => {}); } catch (e) {} try { localStorage.setItem('d27.notif', JSON.stringify(o)); } catch (e) { notified.mem = o; } }
 function notify(title, body) {
   toast('🔔 ' + title);
   if (navigator.vibrate) try { navigator.vibrate([80, 60, 80]); } catch (e) {}
@@ -1702,15 +1860,63 @@ function notify(title, body) {
     }
   } catch (e) {}
 }
+/* Échéances du jour J (tâches datées, objectifs, évaluations, collaborations, devis) */
+function deadlinesOn(d) {
+  const L = [];
+  S.goals.filter(g => g.deadline === d && goalProgress(g) < 100).forEach(g => L.push('🎯 Objectif : ' + g.title));
+  S.formations.forEach(f => (f.evals || []).filter(e => e.d === d && !e.done).forEach(e => L.push('🎓 ' + e.t + ' (' + f.title + ')')));
+  if (S.formations.some(f => f.deadline === d)) S.formations.filter(f => f.deadline === d).forEach(f => L.push('🎓 Fin de formation : ' + f.title));
+  S.collabs.filter(c => c.deadline === d && !['Livrée', 'Payée', 'Refusée'].includes(c.status)).forEach(c => L.push('🤝 Collaboration : ' + c.brand));
+  S.crm.filter(c => c.next === d && c.status !== 'perdu').forEach(c => L.push('📞 Relancer ' + c.name));
+  S.videos.filter(v => v.shoot === d && VID_ST.indexOf(v.status) < 2).forEach(v => L.push('🎬 Tournage : ' + v.title));
+  S.posts.filter(x => x.date === d && x.status !== 'Publiée').forEach(x => L.push('📸 Publication : ' + x.title));
+  S.savings.filter(x => x.deadline === d).forEach(x => L.push('💰 Épargne : ' + x.name));
+  return L;
+}
 function checkReminders() {
   if (!S) return;
   const d = today(), now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes());
   let n = notified(); if (n.d !== d) n = {d, k: []};
   const fire = (k, t, b) => { if (!n.k.includes(k)) { n.k.push(k); notify(t, b); } };
-  tasksOn(d).forEach(t => { if (t.rem && t.rem <= hm && !isDone(t, d)) fire(t.id, t.title, 'Rappel DISCIPLINE 2027'); });
-  if (S.settings.morning && S.settings.morning <= hm && hm < '12:00') fire('matin', 'Ton cockpit du jour t\'attend', 'Choisis ton énergie et tes 3 priorités.');
-  if (dow(d) === +S.settings.reviewDay && hm >= '18:00' && !(S.reviews[monday(d)] || {}).done) fire('bilan', 'Ton rendez-vous du dimanche', 'Dix minutes pour toi et ta semaine.');
+  const st = S.settings;
+  tasksOn(d).forEach(t => {
+    if (isDone(t, d)) return;
+    const at = t.rem || (st.notifAtTime !== false ? t.time : '');
+    if (at && at <= hm && hm < addMin(at, 120)) fire(t.id, (t.rem ? '🔔 ' : '⏰ ') + t.title, t.time ? 'Prévu à ' + t.time.replace(':', ' h ') : 'Rappel DISCIPLINE 2027');
+    else if (at && hm >= addMin(at, 120)) n.k.includes(t.id) || n.k.push(t.id);
+  });
+  const mo = st.morning || '08:00';
+  if (mo <= hm) {
+    const due = sortTasks(tasksOn(d).filter(t => !isRec(t) && !isDone(t, d))), dl = deadlinesOn(d);
+    if (due.length || dl.length) fire('jourJ', 'Aujourd\'hui : ' + (due.length ? due.length + ' tâche' + (due.length > 1 ? 's' : '') : '') + (due.length && dl.length ? ' et ' : '') + (dl.length ? dl.length + ' échéance' + (dl.length > 1 ? 's' : '') : ''), dl.concat(due.map(t => (t.time ? t.time + ' ' : '• ') + t.title)).slice(0, 6).join('\n'));
+    else if (hm < '12:00') fire('matin', 'Ton cockpit du jour t\'attend', 'Choisis ton énergie et tes 3 priorités.');
+  }
+  if (dow(d) === +st.reviewDay && hm >= '18:00' && !(S.reviews[monday(d)] || {}).done) fire('bilan', 'Ton rendez-vous du dimanche', 'Dix minutes pour toi et ta semaine.');
   markNotified(n);
+  pushAgenda();
+}
+const addMin = (t, m) => { const [h, mi] = t.split(':').map(Number); const x = Math.min(23 * 60 + 59, h * 60 + mi + m); return pad(Math.floor(x / 60)) + ':' + pad(x % 60); };
+/* Agenda transmis au service de fond (Android : vérifications périodiques, appli fermée) */
+let agendaSent = '';
+function pushAgenda() {
+  try {
+    const items = [];
+    for (let i = 0; i < 14; i++) { const d = addDays(today(), i); tasksOn(d).filter(t => !isDone(t, d)).forEach(t => items.push({d, k: t.id + d, t: t.title, h: t.rem || t.time || ''})); deadlinesOn(d).forEach((x, j) => items.push({d, k: 'dl' + d + j, t: x, h: ''})); }
+    const body = JSON.stringify({morning: S.settings.morning || '08:00', items});
+    if (body === agendaSent || !('caches' in window)) return; agendaSent = body;
+    caches.open('d27-agenda').then(c => c.put('./agenda.json', new Response(body, {headers: {'content-type': 'application/json'}}))).catch(() => {});
+  } catch (e) {}
+}
+async function registerBackground() {
+  try {
+    if (!('serviceWorker' in navigator)) return false;
+    const reg = await navigator.serviceWorker.ready;
+    if (!('periodicSync' in reg)) return false;
+    const p = await navigator.permissions.query({name: 'periodic-background-sync'}).catch(() => ({state: 'denied'}));
+    if (p.state !== 'granted') return false;
+    await reg.periodicSync.register('d27-agenda', {minInterval: 60 * 60 * 1000});
+    return true;
+  } catch (e) { return false; }
 }
 
 /* ---------- Écouteurs ---------- */
@@ -1735,7 +1941,8 @@ document.addEventListener('input', e => { const el = e.target; if (el.dataset.se
 document.addEventListener('submit', e => { const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault(); FORMS[f.dataset.form] && FORMS[f.dataset.form](f); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#layer').innerHTML) closeSheet(); });
 $('#fab').addEventListener('click', quickAdd);
-function onRoute() { const h = location.hash.slice(1); route = h && (VIEWS[h] || h.startsWith('u-')) ? h : 'accueil'; closeSheet(); render(); if (render.last !== route) scrollTo(0, 0); }
+$('#micFab').addEventListener('click', () => captureOpen(true));
+function onRoute() { if (location.hash === '#dicter') { history.replaceState(null, '', '#accueil'); route = 'accueil'; render(); setTimeout(() => captureOpen(false), 300); return; } const h = location.hash.slice(1); route = h && (VIEWS[h] || h.startsWith('u-')) ? h : 'accueil'; closeSheet(); render(); if (render.last !== route) scrollTo(0, 0); }
 addEventListener('hashchange', () => { onRoute(); scrollTo(0, 0); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S) { render(); checkReminders(); } });
 
