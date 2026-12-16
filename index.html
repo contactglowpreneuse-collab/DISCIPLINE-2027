@@ -152,7 +152,8 @@ const dow = s => parse(s).getDay();
 const DAYS = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
 const DSHORT = ['D','L','M','M','J','V','S'];
 const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
-const fmtDate = s => { if (!s) return ''; const d = parse(s); return DAYS[d.getDay()].slice(0,3).toLowerCase() + '. ' + d.getDate() + ' ' + MONTHS[d.getMonth()].slice(0,4) + (d.getMonth()>3&&MONTHS[d.getMonth()].length>4?'.':''); };
+const MABBR = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+const fmtDate = s => { if (!s) return ''; const d = parse(s); return DAYS[d.getDay()].slice(0,3).toLowerCase() + '. ' + d.getDate() + ' ' + MABBR[d.getMonth()]; };
 const fmtLong = s => { const d = parse(s); return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; };
 const monday = s => { const d = parse(s); const k = (d.getDay() + 6) % 7; d.setDate(d.getDate() - k); return ymd(d); };
 const monthKey = s => s.slice(0, 7);
@@ -204,7 +205,7 @@ function seed() {
     crm: [], quotes: [], posts: [], videos: [], products: [], collabs: [], revenue: [],
     formations: [], sessions: [], recipes: [], shopping: [], books: [], expenses: [], budgets: [
       {id: uid(), name:'Courses', amount: 400}, {id: uid(), name:'Logement', amount: 0}, {id: uid(), name:'Loisirs', amount: 100}, {id: uid(), name:'Transport', amount: 80}],
-    savings: [], pantry: [], pantryPhotos: {}, ideas: [], wins: [], kpis: [], hours: []
+    savings: [], weights: [], pantry: [], pantryPhotos: {}, ideas: [], wins: [], kpis: [], hours: []
   };
 }
 // lier le premier objectif annuel au trimestriel
@@ -415,7 +416,9 @@ const SCHEMAS = {
     ['name','Nom','text',{req:1}], ['icon','Icône (un emoji)','text'], ['color','Couleur','color'],
     ['cat','Catégorie','select',{o: opts([['business','Business'],['formation','Formation'],['perso','Vie personnelle']])}],
     ['mod','Outils intégrés','select',{o: opts([['','Simple (tâches, objectifs, indicateurs)'],['va','CRM, devis, Instagram, chiffre d\'affaires'],['tiktok','Vidéos, produits, collaborations, commissions'],['formation','Formations et modules'],['sport','Séances de sport'],['food','Menus, recettes, courses'],['reading','Bibliothèque'],['finance','Budget et épargne']])}],
-    ['revTarget','Objectif de chiffre d\'affaires mensuel (€)','number'], ['notes','Notes','textarea']]},
+    ['revTarget','Objectif de chiffre d\'affaires mensuel (€)','number',{show: o => o.cat === 'business'}],
+    ['weightStart','Poids de départ (kg)','number',{show: o => o.mod === 'sport'}], ['weightTarget','Objectif de poids (kg)','number',{show: o => o.mod === 'sport'}],
+    ['notes','Notes','textarea']]},
   crm: {title: 'Contact', fields: [
     ['name','Nom','text',{req:1}], ['company','Entreprise','text'], ['contact','Email ou téléphone','text'], ['source','Source (Instagram, LinkedIn, réseau…)','text'],
     ['status','Étape','select',{o: () => CRM_ST}], ['next','Prochaine relance','date'], ['notes','Notes','textarea']]},
@@ -480,7 +483,7 @@ function fieldHtml(f, val) {
     inp = `<div id="${id}">${st.map(s => stepRow(s)).join('')}</div><button type="button" class="btn sec sm" data-act="stepAdd" style="margin-top:6px">+ Ajouter une action</button>`;
   }
   else inp = `<input id="${id}" type="${type === 'number' ? 'number' : type}" ${type === 'number' ? 'inputmode="decimal" step="any"' : ''} value="${esc(val)}" ${o.req ? 'required' : ''}>`;
-  return `<div class="fld"><label for="${id}">${esc(label)}</label>${inp}</div>`;
+  return `<div class="fld" data-fk="${k}">${''}<label for="${id}">${esc(label)}</label>${inp}</div>`;
 }
 const stepRow = s => `<div class="row step" data-sid="${esc(s.id)}" style="margin:6px 0;flex-wrap:nowrap"><input type="checkbox" ${s.done ? 'checked' : ''} aria-label="Fait"><input type="text" value="${esc(s.t)}" class="grow"><button type="button" class="icon-btn" data-act="stepDel" aria-label="Supprimer l'action">×</button></div>`;
 
@@ -504,6 +507,8 @@ function openForm(coll, id, defaults = {}, after) {
     <div class="row" style="margin-top:16px"><button class="btn" type="submit">Enregistrer</button><button class="btn sec" type="button" data-act="close">Annuler</button>
     ${id ? '<button class="btn ghost" type="button" id="frmDel">Supprimer</button>' : ''}</div></form>`;
   sheet(html, el => {
+    const vis = () => { const cur = {}; sc.fields.forEach(f => { const n = el.querySelector('#f_' + f[0]); if (n && f[2] === 'select') cur[f[0]] = n.value; }); sc.fields.forEach(f => { const w = el.querySelector('[data-fk="' + f[0] + '"]'); if (w && f[3] && f[3].show) w.hidden = !f[3].show(cur); }); };
+    vis(); el.querySelectorAll('select').forEach(n => n.addEventListener('change', vis));
     el.querySelector('#frm').onsubmit = e => {
       e.preventDefault();
       const o = id ? item : Object.assign({id: uid(), created: Date.now()}, defaults);
@@ -887,7 +892,17 @@ MOD.sessions = u => {
   const w0 = monday(today()), weeks = [...Array(8)].map((_, i) => addDays(w0, -7 * (7 - i)));
   const cnt = weeks.map(w => S.sessions.filter(s => s.date >= w && s.date < addDays(w, 7))), mx = Math.max(1, ...cnt.map(c => c.length));
   const mins = S.sessions.filter(s => s.date >= w0).reduce((a, s) => a + (+s.dur || 0), 0);
-  return `<div class="kpis" style="margin-top:10px"><div class="kpi"><b>${cnt[7].length}</b><span>séance(s) cette semaine</span></div><div class="kpi"><b>${mins} min</b><span>d'activité cette semaine</span></div><div class="kpi"><b>${S.sessions.length}</b><span>séances au total</span></div></div>
+  const W = (S.weights || []).slice().sort((a, b) => a.d < b.d ? -1 : 1), last = W[W.length - 1], start = +u.weightStart || (W[0] || {}).kg, tgt = +u.weightTarget;
+  const wp = last && start && tgt && start !== tgt ? pct(Math.abs(start - last.kg), Math.abs(start - tgt)) : 0;
+  const recent = W.slice(-10), wmin = Math.min(...recent.map(x => x.kg), tgt || Infinity), wmax = Math.max(...recent.map(x => x.kg), tgt || 0);
+  const weightCard = `<section class="card"><div class="row between"><h3>Mon poids</h3><button class="btn ghost sm" data-act="edit" data-c="universes" data-id="${u.id}">Objectif</button></div>
+    <div class="kpis" style="margin-top:8px"><div class="kpi"><b>${last ? esc(last.kg) + ' kg' : '—'}</b><span>${last ? 'le ' + esc(fmtDate(last.d)) : 'aucune pesée'}</span></div><div class="kpi"><b>${tgt ? esc(tgt) + ' kg' : '—'}</b><span>objectif</span></div><div class="kpi"><b>${last && start ? (last.kg - start > 0 ? '+' : '') + (Math.round((last.kg - start) * 10) / 10) + ' kg' : '—'}</b><span>depuis le départ</span></div></div>
+    ${tgt && last ? `<div class="row" style="flex-wrap:nowrap;margin-top:10px"><div class="grow">${bar(wp)}</div><b>${wp}%</b></div>` : '<p class="xs mut">Fixe ton poids de départ et ton objectif avec le bouton « Objectif ».</p>'}
+    ${recent.length > 1 ? `<div class="bars" style="margin-top:10px">${recent.map(x => `<div class="r"><span>${esc(fmtDate(x.d))}</span><div class="bar"><i style="width:${wmax > wmin ? 15 + 85 * (x.kg - wmin) / (wmax - wmin) : 50}%"></i></div><span>${esc(x.kg)}</span></div>`).join('')}</div>` : ''}
+    <form class="row" style="flex-wrap:nowrap;margin-top:10px" data-form="weightAdd"><input id="wIn" type="number" step="0.1" inputmode="decimal" placeholder="Pesée du jour (kg)" aria-label="Poids en kg"><button class="btn sm" type="submit">Noter</button></form>
+    ${W.length ? `<details><summary class="sm">Toutes mes pesées (${W.length})</summary>${W.slice().reverse().map(x => `<div class="list-item"><span class="grow">${esc(fmtDate(x.d))}</span><b>${esc(x.kg)} kg</b><button class="icon-btn" data-act="wDel" data-id="${x.id}" aria-label="Supprimer la pesée">×</button></div>`).join('')}</details>` : ''}
+    <p class="xs mut">Le poids est une information parmi d'autres : tes séances et ton énergie comptent tout autant.</p></section>`;
+  return `${weightCard}<div class="kpis" style="margin-top:10px"><div class="kpi"><b>${cnt[7].length}</b><span>séance(s) cette semaine</span></div><div class="kpi"><b>${mins} min</b><span>d'activité cette semaine</span></div><div class="kpi"><b>${S.sessions.length}</b><span>séances au total</span></div></div>
   <section class="card"><h3>Ma progression (8 semaines)</h3><div class="bars" style="margin-top:8px">${weeks.map((w, i) => `<div class="r"><span>sem. ${esc(fmtDate(w).split(' ').slice(1).join(' '))}</span><div class="bar"><i style="width:${pct(cnt[i].length, mx)}%"></i></div><span>${cnt[i].length}</span></div>`).join('')}</div></section>
   <div class="row between"><h3>Mes séances</h3>${addBtn('sessions', 'Séance', {date: today(), dur: 30, feel: 'Bien'})}</div>
   <section class="card">${S.sessions.slice().sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 30).map(s => `<button class="list-item" data-act="edit" data-c="sessions" data-id="${s.id}"><span class="tag">${esc(fmtDate(s.date))}</span><span class="grow">${esc(s.type)}<div class="xs mut">${esc(s.dur || '')} min · ${esc(s.feel || '')}${s.notes ? ' · ' + esc(s.notes) : ''}</div></span></button>`).join('') || '<p class="empty">Aucune séance enregistrée.</p>'}</section>
@@ -1307,6 +1322,7 @@ const ACT = {
   recShop: el => { const r = S.recipes.find(x => x.id === el.dataset.id); addShop((r.ingredients || '').split('\n')); toast('Ajouté aux courses ✓'); saveR(); },
   shopTick: el => { const s = S.shopping.find(x => x.id === el.dataset.id); s.done = !s.done; saveR(); },
   panPhotoDel: el => { if (S.pantryPhotos) delete S.pantryPhotos[el.dataset.z]; saveR(); },
+  wDel: el => { S.weights = (S.weights || []).filter(x => x.id !== el.dataset.id); saveR(); },
   panDel: el => { S.pantry = S.pantry.filter(p => p.id !== el.dataset.id); saveR(); },
   panVite: el => { const p = S.pantry.find(x => x.id === el.dataset.id); p.vite = !p.vite; saveR(); },
   ideaShop: el => { addShop(el.dataset.m.split('|')); toast('Ajouté aux courses ✓'); saveR(); },
@@ -1354,6 +1370,7 @@ const FORMS = {
   ideaQuickSheet: f => { const v = f.querySelector('#qIdea').value.trim(); if (!v) return; S.ideas.unshift({id: uid(), title: v, status: 'etudier', created: Date.now()}); closeSheet(); toast('Idée garée 💡 Retour à tes priorités !'); saveR(); },
   winQuick: f => { const v = f.querySelector('#winIn').value.trim(); if (!v) return; S.wins.unshift({id: uid(), date: today(), text: v, uni: ''}); toast('Victoire ajoutée 🏆'); saveR(); },
   pantryAdd: f => { const v = f.querySelector('#panIn').value, z = f.querySelector('#panZone').value; sub.panZone = z; v.split(/[,;\n]/).map(x => x.trim()).filter(Boolean).forEach(t => { if (!S.pantry.some(p => p.zone === z && norm(p.t) === norm(t))) S.pantry.push({id: uid(), t, zone: z}); }); saveR(); setTimeout(() => { const i = $('#panIn'); i && i.focus(); }, 0); },
+  weightAdd: f => { const v = parseFloat(String(f.querySelector('#wIn').value).replace(',', '.')); if (!(v > 20 && v < 400)) return toast('Indique ton poids en kg, par exemple 65,4'); S.weights = (S.weights || []).filter(x => x.d !== today()); S.weights.push({id: uid(), d: today(), kg: Math.round(v * 10) / 10}); const u = S.universes.find(x => x.mod === 'sport'), t = u && +u.weightTarget, st = u && +u.weightStart; if (t && st && !u.wWon && (st > t ? v <= t : v >= t)) { u.wWon = 1; addWin('Objectif de poids atteint', u.id, true); } else toast('Pesée notée ✓'); saveR(); },
   shopAdd: f => { const v = f.querySelector('#shopIn').value.trim(); if (!v) return; addShop([v]); saveR(); setTimeout(() => { const i = $('#shopIn'); i && i.focus(); }, 0); }
 };
 function importData(txt) {
