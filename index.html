@@ -193,6 +193,7 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .back{letter-spacing:.06em;text-transform:uppercase;font-size:12.5px;color:var(--gold)}
 @media (min-width:900px){nav.tabs{left:18px;top:18px;bottom:18px;right:auto;width:92px;height:auto;border-radius:30px}.fab{bottom:30px}body{padding-bottom:40px}}
 
+#vMic.on{background:linear-gradient(145deg,#c0392b,var(--acc));animation:pulse 1.4s infinite}@keyframes pulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--acc) 20%,transparent)}}
 /* Options d'habillage */
 :root.bgc:not(.dk){--bg:#ffffff;--card:rgba(255,255,255,.92)}
 :root.bgc:not(.dk) body{background:radial-gradient(1000px 600px at 110% -10%,color-mix(in srgb,var(--acc) 6%,transparent),transparent 60%),radial-gradient(800px 500px at -20% 30%,color-mix(in srgb,var(--gold) 7%,transparent),transparent 60%),#fff;background-attachment:fixed}
@@ -707,6 +708,7 @@ function viewHome() {
     <div class="bar" style="background:#ffffff33;margin-top:6px"><i style="width:${pct(topDone, nTop)}%;background:#fff"></i></div>
   </section>
   ${isReviewDay ? `<div class="banner"><b>C'est dimanche : ton rendez-vous avec toi-même t'attend.</b><p class="sm">Dix minutes pour faire le bilan et préparer ta semaine.</p><a class="btn sm" href="#bilan">Commencer mon bilan</a></div>` : ''}
+  <button class="btn" data-act="voice" style="width:100%;min-height:56px;margin:4px 0 6px;font-size:16px">🎙 Dicter mes tâches</button>
   <section class="card">
     <h3>Mes 3 priorités du jour</h3>
     ${[0, 1, 2].map(i => topSlot(i, d)).join('')}
@@ -1308,6 +1310,91 @@ function viewSettings() {
 }
 const VIEWS = {accueil: viewHome, planning: viewPlanning, objectifs: viewGoals, business: viewBusiness, plus: viewPlus, perso: viewPerso, idees: viewIdeas, bilan: viewReview, evolution: viewEvolution, victoires: viewWins, reglages: viewSettings};
 
+/* --- Dictée vocale des tâches --- */
+const Voice = {
+  claude: null, rec: null, on: false,
+  get kind() { return this.claude ? 'claude' : (window.SpeechRecognition || window.webkitSpeechRecognition) ? 'web' : ''; }
+};
+(async () => { try { if (window.claude && window.claude.use) { const d = await window.claude.use('dictation'); if (d) { Voice.claude = d; d.onFinal(({text}) => voiceAppend(text, true)); d.onPartial(({text}) => voicePartial(text)); d.onState(({state, reason}) => { Voice.on = state !== 'idle'; voiceBtn(); if (state === 'idle' && reason && !['stopped', 'viewer_stopped', 'hidden'].includes(reason)) toast(reason === 'not_granted' ? 'Micro refusé : tu peux écrire tes tâches à la place.' : 'La dictée s\'est arrêtée. Réessaie ou écris tes tâches.'); }); if (route === 'accueil') render(); } } } catch (e) {} })();
+function voiceBox() { return document.querySelector('#vTxt'); }
+function voiceAppend(t, raw) { const b = voiceBox(); if (!b) return; b.value = (b.value + (raw ? t : ' ' + t)).replace(/^\s+/, ''); voicePartial(''); }
+function voicePartial(t) { const p = document.querySelector('#vLive'); if (p) p.textContent = t || ''; }
+function voiceBtn() { const b = document.querySelector('#vMic'); if (!b) return; b.classList.toggle('on', Voice.on); b.setAttribute('aria-pressed', Voice.on); b.querySelector('span').textContent = Voice.on ? 'J\'écoute… toucher pour arrêter' : 'Toucher pour parler'; }
+function voiceToggle() {
+  if (Voice.kind === 'claude') {
+    if (Voice.on) Voice.claude.stop().catch(() => {});
+    else Voice.claude.start({language: 'fr'}).catch(e => { Voice.on = false; voiceBtn(); if (e && e.code === 'not_granted') toast('Micro refusé : écris tes tâches dans la zone de texte.'); else if (e && e.code !== 'stopped' && e.code !== 'dismissed') toast('Dictée indisponible pour le moment : écris tes tâches.'); });
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return toast('Utilise le micro de ton clavier pour dicter dans la zone de texte.');
+  if (Voice.on && Voice.rec) { Voice.rec.stop(); return; }
+  try {
+    const r = new SR(); Voice.rec = r; r.lang = 'fr-FR'; r.continuous = true; r.interimResults = true;
+    r.onresult = e => { let live = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) voiceAppend(x[0].transcript.trim() + '.'); else live += x[0].transcript; } voicePartial(live); };
+    r.onend = () => { Voice.on = false; voiceBtn(); voicePartial(''); };
+    r.onerror = e => { Voice.on = false; voiceBtn(); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast('Micro refusé : autorise-le dans ton navigateur, ou écris tes tâches.'); else if (e.error === 'network') toast('La dictée a besoin d\'Internet. Écris tes tâches en attendant.'); };
+    r.start(); Voice.on = true; voiceBtn();
+  } catch (e) { toast('Dictée indisponible ici : écris tes tâches.'); }
+}
+function openVoice() {
+  const k = Voice.kind;
+  sheet(`<h3>Dicter mes tâches</h3>
+    <p class="sm mut">Dis tes tâches les unes après les autres, en les séparant par « puis » ou « ensuite ». Tu peux préciser le jour et l'heure : « appeler la banque demain à 10 h, puis tourner une vidéo TikTok jeudi ».</p>
+    ${k ? `<button id="vMic" class="btn" data-act="voiceMic" style="width:100%;min-height:64px;margin:12px 0;font-size:17px" aria-pressed="false">🎙 <span>Toucher pour parler</span></button>` : '<p class="notice">Sur cet appareil, utilise le micro 🎙 de ton clavier dans la zone ci-dessous.</p>'}
+    <p id="vLive" class="sm mut" style="min-height:1.5em;font-style:italic" aria-live="polite"></p>
+    <div class="fld"><label for="vTxt">Ce que j'ai dit (modifiable)</label><textarea id="vTxt" rows="4" placeholder="Prospecter trois clients, puis avancer sur ma formation demain matin…"></textarea></div>
+    <div class="row"><button class="btn" data-act="voiceParse">Transformer en tâches</button><button class="btn sec" data-act="voiceClose">Fermer</button></div>`);
+}
+const MOTS_UNI = [['va', /client|prospect|devis|facture client|instagram|linkedin|relanc/], ['tiktok', /tiktok|video|tournage|tourner|montage|monter|collab|produit/], ['formation', /formation|cours|module|chapitre|examen|revis/], ['sport', /sport|courir|course a pied|seance|marche|yoga|muscu|piscine|velo/], ['alim', /courses|repas|cuisin|recette|menu|manger/], ['lecture', /lire|livre|lecture|chapitre du livre/], ['maison', /menage|lessive|linge|aspirateur|ranger|vaisselle|maison|repasser/], ['finances', /budget|banque|impot|epargne|depense|compte/], ['social', /maman|papa|famille|linda|amie?|anniversaire|soiree|diner avec/], ['bienetre', /meditation|bain|massage|repos|sieste|pour moi/]];
+function parseVoice(txt) {
+  const t0 = today();
+  const parts = txt.split(/(?:[.;!?\n]+|\bpuis\b|\bensuite\b|\bet après\b|\baprès ça\b|\bnouvelle tâche\b|\bet aussi\b)/i).map(s => s.trim()).filter(s => s.length > 2);
+  return parts.map(p => {
+    let s = ' ' + p + ' ', date = t0, time = '';
+    const n = norm(p);
+    const wd = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+    if (/apres demain|apres-demain/.test(n)) { date = addDays(t0, 2); s = s.replace(/après[- ]demain/i, ' '); }
+    else if (/\bdemain\b/.test(n)) { date = addDays(t0, 1); s = s.replace(/\bdemain\b/i, ' '); }
+    else if (/aujourd ?hui|ce soir|ce matin|cet apres midi/.test(n)) { if (/ce soir/.test(n)) time = '19:00'; s = s.replace(/aujourd'?\s?hui|ce soir|ce matin|cet après-?\s?midi/i, ' '); }
+    else { const w = wd.findIndex(d => new RegExp('\\b' + d + '\\b').test(n)); if (w >= 0) { let d = addDays(t0, 1); while (dow(d) !== w) d = addDays(d, 1); date = d; s = s.replace(new RegExp('\\b(ce |le )?' + wd[w] + '( prochain)?\\b', 'i'), ' '); }
+      else { const m = s.match(/\ble (\d{1,2})(?:er)?\b/i); if (m && +m[1] >= 1 && +m[1] <= 31) { const d0 = parse(t0); let d = new Date(d0.getFullYear(), d0.getMonth(), +m[1]); if (ymd(d) < t0) d = new Date(d0.getFullYear(), d0.getMonth() + 1, +m[1]); date = ymd(d); s = s.replace(m[0], ' '); } } }
+    const tm = s.match(/(?:\s(?:à|a|vers))?\s*\b(\d{1,2})\s*(?:h|heures?|:)\s*(\d{2})?\b/i);
+    if (tm && +tm[1] < 24 && !time || tm && +tm[1] < 24) { time = pad(+tm[1]) + ':' + pad(+(tm[2] || 0)); s = s.replace(tm[0], ' '); }
+    else if (/\bà midi\b/i.test(s)) { time = '12:00'; s = s.replace(/\bà midi\b/i, ' '); }
+    else if (/\bmatin\b/i.test(s)) { time = '09:00'; s = s.replace(/\b(demain |le |ce )?matin\b/i, ' '); }
+    else if (/\bsoir\b/i.test(s)) { time = '19:00'; s = s.replace(/\b(le |ce )?soir\b/i, ' '); }
+    const rem = /rappel|rappelle/i.test(s) && time ? time : '';
+    s = s.replace(/^\s*(et\s+)?(je dois|il faut que je|il faut|faut que je|je veux|je vais|penser à|pense à|n'oublie pas de|ne pas oublier de|rappelle[- ]moi de|rappel\s*:?|mettre un rappel pour)\s+/i, ' ').replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim().replace(/[,.]$/, '');
+    const nn = norm(s), u = (MOTS_UNI.find(([id, rx]) => uni(id) && rx.test(nn)) || [''])[0];
+    return {title: s.charAt(0).toUpperCase() + s.slice(1), date, time, rem, uni: u};
+  }).filter(x => x.title.length > 1);
+}
+function voiceReview() {
+  const txt = (voiceBox() || {}).value || '';
+  if (Voice.on) { try { Voice.kind === 'claude' ? Voice.claude.stop() : Voice.rec && Voice.rec.stop(); } catch (e) {} }
+  const list = parseVoice(txt);
+  if (!list.length) return toast('Je n\'ai pas trouvé de tâche. Parle ou écris d\'abord.');
+  const t0 = today();
+  sheet(`<h3>${list.length} tâche${list.length > 1 ? 's' : ''} trouvée${list.length > 1 ? 's' : ''}</h3><p class="sm mut">Vérifie, corrige si besoin, puis ajoute.</p>
+    ${list.map((x, i) => `<div class="card v-row" style="padding:14px;margin:10px 0"><div class="row" style="flex-wrap:nowrap"><input type="checkbox" checked aria-label="Garder"><input type="text" value="${esc(x.title)}" class="grow" aria-label="Tâche"></div>
+      <div class="row" style="margin-top:8px"><input type="date" value="${esc(x.date)}" style="flex:1 1 140px" aria-label="Date"><input type="time" value="${esc(x.time)}" style="flex:1 1 100px" aria-label="Heure"><select style="flex:1 1 150px" aria-label="Univers">${uniOpts()().map(([v, l]) => `<option value="${esc(v)}" ${x.uni === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+      <label class="sm" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" class="v-top" ${i < 3 && x.date === t0 && day(t0).top3.length + i < 3 ? 'checked' : ''}> Priorité du jour</label></div>`).join('')}
+    <div class="row" style="margin-top:12px"><button class="btn" id="vAdd">Ajouter à mon planning</button><button class="btn sec" data-act="voiceAgain">Recommencer</button></div>`, el => {
+    el.querySelector('#vAdd').onclick = () => {
+      let n = 0; const dd = day(t0);
+      el.querySelectorAll('.v-row').forEach((r, i) => {
+        const [keep, ti, da, tm] = r.querySelectorAll('input'), un = r.querySelector('select').value, top = r.querySelector('.v-top').checked;
+        if (!keep.checked || !ti.value.trim()) return;
+        const t = newTask({title: ti.value.trim(), date: da.value || null, time: tm.value, rem: list[i].rem && tm.value ? tm.value : '', uni: un});
+        if (top && t.date === t0 && dd.top3.filter(Boolean).length < 3) { dd.top3 = dd.top3.filter(Boolean); dd.top3.push(t.id); }
+        n++;
+      });
+      closeSheet(); saveR(); toast(n + ' tâche(s) ajoutée(s) ✓');
+    };
+  });
+}
+
 /* ---------- Actions ---------- */
 const findT = id => S.tasks.find(t => t.id === id);
 const saveR = () => { Store.save(); render(); };
@@ -1349,6 +1436,11 @@ function addShop(lines) { lines.map(x => x.trim()).filter(Boolean).forEach(t => 
 
 const ACT = {
   close: () => closeSheet(),
+  voice: () => openVoice(),
+  voiceMic: () => voiceToggle(),
+  voiceParse: () => voiceReview(),
+  voiceAgain: () => openVoice(),
+  voiceClose: () => { if (Voice.on) { try { Voice.kind === 'claude' ? Voice.claude.stop() : Voice.rec && Voice.rec.stop(); } catch (e) {} } closeSheet(); },
   closeBg: (el, e) => { if (e.target === el) closeSheet(); },
   tick: el => {
     const t = findT(el.dataset.id), d = el.dataset.d; if (!t) return;
