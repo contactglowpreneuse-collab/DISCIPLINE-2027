@@ -192,6 +192,23 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .cal{gap:7px}.cal div{border-radius:12px}
 .back{letter-spacing:.06em;text-transform:uppercase;font-size:12.5px;color:var(--gold)}
 @media (min-width:900px){nav.tabs{left:18px;top:18px;bottom:18px;right:auto;width:92px;height:auto;border-radius:30px}.fab{bottom:30px}body{padding-bottom:40px}}
+
+/* Options d'habillage */
+:root.bgc:not(.dk){--bg:#ffffff;--card:rgba(255,255,255,.92)}
+:root.bgc:not(.dk) body{background:radial-gradient(1000px 600px at 110% -10%,color-mix(in srgb,var(--acc) 6%,transparent),transparent 60%),radial-gradient(800px 500px at -20% 30%,color-mix(in srgb,var(--gold) 7%,transparent),transparent 60%),#fff;background-attachment:fixed}
+:root.bgc.dk{--bg:#1c141a;--card:rgba(44,32,40,.8)}
+:root.gld{--line:color-mix(in srgb,var(--gold) 30%,transparent)}
+:root.gld .card,:root.gld .kpi,:root.gld .tile{border-color:color-mix(in srgb,var(--gold) 38%,transparent)}
+:root.gld .hero{border:1px solid color-mix(in srgb,var(--gold) 60%,transparent)}
+:root.gld .hero::before{opacity:.8;border-width:1.5px}
+:root.gld h1,:root.gld .kpi b,:root.gld .tile b{color:color-mix(in srgb,var(--gold) 55%,var(--ink))}
+:root.gld .hero .motto{background:linear-gradient(100deg,#fff 30%,color-mix(in srgb,var(--gold) 80%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+:root.gld .card h3{padding-bottom:10px;border-bottom:1px solid color-mix(in srgb,var(--gold) 30%,transparent);margin-bottom:6px}
+:root.gld .bar>i{background:linear-gradient(90deg,var(--gold),color-mix(in srgb,var(--gold) 50%,var(--acc)))}
+:root.gld nav.tabs a.on{color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,transparent)}
+:root.gld .tick{border-color:var(--gold)}:root.gld .tick.on{background:var(--gold)}
+:root.gld .chip.on{background:var(--gold);border-color:var(--gold)}
+:root.gld .fab{background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 85%,#fff),var(--gold));box-shadow:0 14px 30px -10px var(--gold)}
 </style>
 </head>
 <body>
@@ -434,7 +451,7 @@ function applyTheme() {
   root.style.setProperty('--acc', acc); root.style.setProperty('--deep', deep);
   const vt = root.getAttribute('data-theme');
   const dark = st.mode === 'dark' || (st.mode === 'auto' && (vt === 'dark' || (!vt && mq.matches)));
-  root.classList.toggle('dk', dark);
+  root.classList.toggle('dk', dark); root.classList.toggle('gld', !!st.gold); root.classList.toggle('bgc', !!st.bgLight);
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = deep;
 }
 mq.addEventListener && mq.addEventListener('change', () => S && applyTheme());
@@ -1269,6 +1286,7 @@ function viewSettings() {
   <section class="card"><h3>Apparence</h3>
     <div class="sm mut" style="margin:10px 0 6px">Mode</div><div class="chips">${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([k, l]) => `<button class="chip ${st.mode === k ? 'on' : ''}" data-act="setMode" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="sm mut" style="margin:10px 0 6px">Couleurs</div><div class="chips">${Object.entries(PALETTES).map(([k, p]) => `<button class="chip ${st.palette === k ? 'on' : ''}" data-act="setPal" data-v="${k}">${p[1] ? `<i class="dot" style="background:${p[1]}"></i><i class="dot" style="background:${p[2]}"></i>` : ''}${p[0]}</button>`).join('')}</div>
+    <div class="sm mut" style="margin:14px 0 6px">Finitions</div><div class="chips"><button class="chip ${st.gold ? 'on' : ''}" data-act="setFlag" data-k="gold" aria-pressed="${!!st.gold}">✦ Plus de doré</button><button class="chip ${st.bgLight ? 'on' : ''}" data-act="setFlag" data-k="bgLight" aria-pressed="${!!st.bgLight}">○ Fond plus clair</button></div>
     ${st.palette === 'perso' ? `<div class="row"><div class="fld grow"><label for="s_acc">Couleur d'accent</label><input type="color" id="s_acc" data-set="acc" value="${esc(st.acc)}"></div><div class="fld grow"><label for="s_deep">Couleur profonde</label><input type="color" id="s_deep" data-set="deep" value="${esc(st.deep)}"></div></div>` : ''}</section>
   <section class="card"><h3>Mon rythme</h3>
     <div class="sm mut" style="margin:10px 0 6px">Journées coworking formation</div><div class="days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-act="cowork" data-d="${d}" class="${(st.cowork || []).includes(d) ? 'on' : ''}" aria-pressed="${(st.cowork || []).includes(d)}">${DAYS[d].slice(0, 2)}</button>`).join('')}</div>
@@ -1408,6 +1426,7 @@ const ACT = {
   rvDone: () => { const r = S.reviews[reviewWeek] = S.reviews[reviewWeek] || {}; readReview(r); r.done = Date.now(); addWin('Rendez-vous du dimanche honoré', '', false); toast('Bilan enregistré. Belle semaine à toi ✨'); saveR(); },
   evoM: el => { evoMonth = shift(evoMonth, +el.dataset.n); render(); },
   setMode: el => { S.settings.mode = el.dataset.v; applyTheme(); saveR(); },
+  setFlag: el => { S.settings[el.dataset.k] = !S.settings[el.dataset.k]; applyTheme(); saveR(); },
   setPal: el => { S.settings.palette = el.dataset.v; applyTheme(); saveR(); },
   cowork: el => { const d = +el.dataset.d, c = S.settings.cowork = S.settings.cowork || []; const i = c.indexOf(d); i < 0 ? c.push(d) : c.splice(i, 1); saveR(); },
   uniUp: el => { const i = S.universes.findIndex(u => u.id === el.dataset.id); if (i > 0) { const [u] = S.universes.splice(i, 1); S.universes.splice(i - 1, 0, u); saveR(); } },
