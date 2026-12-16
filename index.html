@@ -200,6 +200,7 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .tl-h{font-weight:600;font-size:14px;padding-top:16px;color:var(--gold);font-variant-numeric:tabular-nums}
 .tl-h small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
 .tl-soft{padding:10px 0;color:var(--mut)}.tl-soft .tl-h{padding-top:0;color:var(--mut)}
+.mic-btn{width:44px;height:44px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);background:var(--card);color:var(--ink);font-size:19px;box-shadow:var(--shadow)}
 /* Options d'habillage */
 :root.bgc:not(.dk){--bg:#ffffff;--card:rgba(255,255,255,.92)}
 :root.bgc:not(.dk) body{background:radial-gradient(1000px 600px at 110% -10%,color-mix(in srgb,var(--acc) 6%,transparent),transparent 60%),radial-gradient(800px 500px at -20% 30%,color-mix(in srgb,var(--gold) 7%,transparent),transparent 60%),#fff;background-attachment:fixed}
@@ -756,7 +757,7 @@ function viewPlanning() {
   <div class="row between" style="margin-bottom:8px"><button class="btn sec sm" data-act="week" data-n="-7">‹ Précédente</button><button class="btn ghost sm" data-act="week" data-n="0">Aujourd'hui</button><button class="btn sec sm" data-act="week" data-n="7">Suivante ›</button></div>
   <div class="week">${days.map(d => `<button data-act="selDay" data-d="${d}" class="${d === selDay ? 'on' : ''} ${d === t0 ? 'today' : ''}">${DAYS[dow(d)].slice(0, 3)}<b>${parse(d).getDate()}</b>${tasksOn(d).length ? '<i></i>' : ''}</button>`).join('')}</div>
   <section class="card">
-    <div class="row between"><h3>${esc(fmtLong(selDay))}</h3><button class="btn sm" data-act="newTask" data-d="${selDay}">+ Tâche</button></div>
+    <div class="row between"><h3>${esc(fmtLong(selDay))}</h3><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn mic-btn" data-act="voice" data-d="${selDay}" aria-label="Dicter des tâches pour ce jour">🎙</button><button class="btn sm" data-act="newTask" data-d="${selDay}">+ Tâche</button></div></div>
     <div class="row" style="margin-top:6px">${cow ? '<span class="tag">🎓 Coworking formation</span>' : ''}${dd && dd.rest ? '<span class="tag">🌙 Repos</span>' : ''}${dd && dd.mode ? `<span class="tag">Énergie : ${esc(MODES[dd.mode][1].toLowerCase())}</span>` : ''}</div>
     ${list.length ? list.map(t => taskRow(t, selDay)).join('') : '<p class="empty">Journée libre pour l\'instant.</p>'}
   </section>
@@ -910,7 +911,7 @@ function viewUni() {
   const [tabsHtml, cur] = subTabs(id, tabs);
   const body = (MOD[cur] || modPilot)(u);
   return `${back(backTo[0], backTo[1])}
-  ${head(esc(u.icon) + ' ' + esc(u.name), u.notes ? esc(u.notes) : '', `<button class="btn ghost sm" data-act="edit" data-c="universes" data-id="${u.id}">Modifier</button>`)}
+  ${head(esc(u.icon) + ' ' + esc(u.name), u.notes ? esc(u.notes) : '', `<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn mic-btn" data-act="voice" data-uni="${u.id}" aria-label="Dicter des tâches pour ${esc(u.name)}">🎙</button><button class="btn ghost sm" data-act="edit" data-c="universes" data-id="${u.id}">Modifier</button></div>`)}
   ${tabs.length > 1 ? tabsHtml : ''}${body}`;
 }
 const addBtn = (c, l, def = {}) => `<button class="btn sm" data-act="new" data-c="${c}" data-def="${esc(JSON.stringify(def))}">+ ${l}</button>`;
@@ -1429,9 +1430,10 @@ function voiceToggle() {
     r.start(); Voice.on = true; voiceBtn();
   } catch (e) { toast('Dictée indisponible ici : écris tes tâches.'); }
 }
-function openVoice() {
-  const k = Voice.kind;
-  sheet(`<h3>Dicter mes tâches</h3>
+function openVoice(uniId, date) {
+  const k = Voice.kind; Voice.uni = uniId || ''; Voice.date = date || '';
+  const U = uniId && uni(uniId);
+  sheet(`<h3>Dicter mes tâches${U ? ' · ' + esc(U.icon + ' ' + U.name) : ''}</h3>
     <p class="sm mut">Dis tes tâches les unes après les autres, en les séparant par « puis » ou « ensuite ». Tu peux préciser le jour et l'heure : « appeler la banque demain à 10 h, puis tourner une vidéo TikTok jeudi ».</p>
     ${k ? `<button id="vMic" class="btn" data-act="voiceMic" style="width:100%;min-height:64px;margin:12px 0;font-size:17px" aria-pressed="false">🎙 <span>Toucher pour parler</span></button>` : '<p class="notice">Sur cet appareil, utilise le micro 🎙 de ton clavier dans la zone ci-dessous.</p>'}
     <p id="vLive" class="sm mut" style="min-height:1.5em;font-style:italic" aria-live="polite"></p>
@@ -1459,7 +1461,8 @@ function parseVoice(txt) {
     const rem = /rappel|rappelle/i.test(s) && time ? time : '';
     s = s.replace(/^\s*(et\s+)?(je dois|il faut que je|il faut|faut que je|je veux|je vais|penser à|pense à|n'oublie pas de|ne pas oublier de|rappelle[- ]moi de|rappel\s*:?|mettre un rappel pour)\s+/i, ' ').replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim().replace(/[,.]$/, '');
     const nn = norm(s), u = (MOTS_UNI.find(([id, rx]) => uni(id) && rx.test(nn)) || [''])[0];
-    return {title: s.charAt(0).toUpperCase() + s.slice(1), date, time, rem, uni: u};
+    if (Voice.date && date === t0 && !/demain|aujourd|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\ble \d/.test(n)) date = Voice.date;
+    return {title: s.charAt(0).toUpperCase() + s.slice(1), date, time, rem, uni: Voice.uni || u};
   }).filter(x => x.title.length > 1);
 }
 function voiceReview() {
@@ -1528,10 +1531,10 @@ function addShop(lines) { lines.map(x => x.trim()).filter(Boolean).forEach(t => 
 
 const ACT = {
   close: () => closeSheet(),
-  voice: () => openVoice(),
+  voice: el => openVoice(el.dataset.uni, el.dataset.d),
   voiceMic: () => voiceToggle(),
   voiceParse: () => voiceReview(),
-  voiceAgain: () => openVoice(),
+  voiceAgain: () => openVoice(Voice.uni, Voice.date),
   voiceClose: () => { if (Voice.on) { try { Voice.kind === 'claude' ? Voice.claude.stop() : Voice.rec && Voice.rec.stop(); } catch (e) {} } closeSheet(); },
   closeBg: (el, e) => { if (e.target === el) closeSheet(); },
   tick: el => {
