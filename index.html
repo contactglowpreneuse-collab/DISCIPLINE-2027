@@ -194,6 +194,12 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 @media (min-width:900px){nav.tabs{left:18px;top:18px;bottom:18px;right:auto;width:92px;height:auto;border-radius:30px}.fab{bottom:30px}body{padding-bottom:40px}}
 
 #vMic.on{background:linear-gradient(145deg,#c0392b,var(--acc));animation:pulse 1.4s infinite}@keyframes pulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--acc) 20%,transparent)}}
+.tl-row{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:10px;align-items:start;border-bottom:1px solid var(--line)}
+.tl-row:last-child{border-bottom:0}
+.tl-row .task{border:0}
+.tl-h{font-weight:600;font-size:14px;padding-top:16px;color:var(--gold);font-variant-numeric:tabular-nums}
+.tl-h small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.tl-soft{padding:10px 0;color:var(--mut)}.tl-soft .tl-h{padding-top:0;color:var(--mut)}
 /* Options d'habillage */
 :root.bgc:not(.dk){--bg:#ffffff;--card:rgba(255,255,255,.92)}
 :root.bgc:not(.dk) body{background:radial-gradient(1000px 600px at 110% -10%,color-mix(in srgb,var(--acc) 6%,transparent),transparent 60%),radial-gradient(800px 500px at -20% 30%,color-mix(in srgb,var(--gold) 7%,transparent),transparent 60%),#fff;background-attachment:fixed}
@@ -278,7 +284,7 @@ function seed() {
   const d0 = {}; d0[t] = {mode:'eq', hours:6, top3: tasks.slice(0,3).map(x => x.id), rest:false};
   return {
     v: SCHEMA_V, updatedAt: 0,
-    settings: {name:'entrepreneuse', motto:'Discipline.', tagline:'Construire la vie que je souhaite, un jour à la fois.', mode:'auto', palette:'rose', acc:'#d6336c', deep:'#4a1d3a', cowork:[2,4], reviewDay:0, morning:'08:00', notif:false, hoursDefault:6},
+    settings: {name:'entrepreneuse', motto:'Discipline.', tagline:'Construire la vie que je souhaite, un jour à la fois.', mode:'auto', palette:'rose', acc:'#d6336c', deep:'#4a1d3a', cowork:[2,4], reviewDay:0, morning:'08:00', dayStart:'09:00', notif:false, hoursDefault:6},
     universes,
     tasks,
     goals: [
@@ -723,9 +729,7 @@ function viewHome() {
   </section>
   ${cap && cap.length ? `<section class="card"><h3>Mon cap de la semaine</h3>${cap.map(x => `<p>→ ${esc(x)}</p>`).join('')}</section>` : ''}
   <section class="card">
-    <div class="row between"><h3>Ma journée proposée</h3><span class="xs mut">${Math.round(p.used / 60 * 10) / 10} h / ${esc(dd.hours)} h</span></div>
-    ${cowork ? '<p class="tag" style="margin-top:8px">🎓 Journée coworking formation</p>' : ''}
-    ${p.keep.length ? p.keep.map(t => taskRow(t, d)).join('') : `<p class="empty">${p.mode === 'min' || dd.rest ? 'Rien d\'autre aujourd\'hui. Tes priorités suffisent.' : 'Aucune autre tâche prévue. Ajoute-en avec le bouton +.'}</p>`}
+    ${scheduleHtml(d, p, cowork)}
     ${p.sugg.length ? `<h3 style="margin-top:14px;font-size:16px">Pour aller plus loin (si tu en as envie)</h3>${p.sugg.map((c, i) => `<div class="list-item"><div class="grow"><div>${esc(c.title)}</div><div class="xs mut">${c.kind === 'step' ? 'Objectif : ' + esc(c.g.title) : 'Boîte à tâches'}</div></div><button class="btn sec sm" data-act="takeSugg" data-k="${c.kind}" data-id="${c.kind === 'step' ? c.g.id + '|' + c.s.id : c.t.id}">Ajouter</button></div>`).join('')}` : ''}
     ${p.aside.length ? `<details style="margin-top:10px"><summary>Mis de côté aujourd'hui (${p.aside.length}) — ce n'est pas un échec</summary>${p.aside.map(t => taskRow(t, d)).join('')}
       <p class="xs mut">Rien n'est reporté automatiquement. Tu peux les remettre dans ta boîte à tâches et les replanifier quand tu veux.</p>
@@ -786,6 +790,78 @@ function viewGoals() {
   <div class="chips" style="margin-top:14px"><button class="chip ${!gpsLevel ? 'on' : ''}" data-act="gpsLv" data-l="">Vue d'ensemble</button>${LEVELS.map(([k, l]) => `<button class="chip ${gpsLevel === k ? 'on' : ''}" data-act="gpsLv" data-l="${k}">${l}</button>`).join('')}</div>
   ${roots.length ? roots.map(g => goalCard(g, 0)).join('') : '<p class="empty">Aucun objectif à ce niveau. Ajoute-en un.</p>'}
   <p class="xs mut">Astuce : le bouton « Aujourd'hui » transforme une action en tâche du jour. Quand tu la coches, l'objectif progresse.</p>`;
+}
+
+/* --- Programme horaire de la journée, selon l'énergie et le temps disponible --- */
+const hm2m = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+const m2hm = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+const m2txt = m => { const h = Math.floor(m / 60), mn = m % 60; return h ? h + ' h' + (mn ? ' ' + pad(mn) : '') : mn + ' min'; };
+const isLight = t => !isPro(t.uni) || (+t.dur || 30) <= 20;
+function schedule(d, p) {
+  const dd = day(d), mode = dd.rest ? 'min' : p.mode, now = new Date();
+  let start = dd.start && dd.start !== 'now' ? hm2m(dd.start) : hm2m(S.settings.dayStart || '09:00');
+  if (d === today() && (!dd.start || dd.start === 'now')) { const n = now.getHours() * 60 + now.getMinutes(); if (n > start) start = Math.ceil(n / 15) * 15; }
+  const R = {min: {block: 60, pause: 20}, eq: {block: 90, pause: 15}, amb: {block: 120, pause: 10}}[mode];
+  const firstTop = p.top.find(t => !isDone(t, d));
+  const tops = dd.rest ? [] : mode === 'min' ? p.top.filter(t => isDone(t, d) || t === firstTop) : p.top;
+  const all = [...tops, ...p.keep.filter(t => !p.top.includes(t))];
+  const done = all.filter(t => isDone(t, d)), todo = all.filter(t => !isDone(t, d));
+  const fixed = todo.filter(t => t.time).sort((a, b) => hm2m(a.time) - hm2m(b.time));
+  const prioIdx = t => { const i = p.top.indexOf(t); return i < 0 ? 9 : i; };
+  let flex = todo.filter(t => !t.time).sort((a, b) => prioIdx(a) - prioIdx(b) || (isPro(b.uni) - isPro(a.uni)) || (+b.dur || 30) - (+a.dur || 30));
+  const out = []; let cur = start, work = 0, lunch = start >= 13 * 60 + 30, budget = (+dd.hours || 6) * 60, used = 0;
+  const push = (kind, from, len, t, note) => { out.push({kind, from, len, t, note}); cur = from + len; };
+  const energyNote = (m, t) => {
+    if (mode === 'min') return p.top.includes(t) ? 'Ta seule priorité du jour, au meilleur moment. Le reste est bonus.' : t.ess ? 'Une routine essentielle, en douceur.' : 'Un moment agréable, sans pression.';
+    if (m < 12 * 60 + 30 || (!lunch && m < 14 * 60)) return isPro(t.uni) ? 'Pic de concentration : idéal pour ce qui demande le plus.' : 'Un bon élan pour démarrer.';
+    if (m < 15 * 60) return isLight(t) ? 'Creux d\'après-déjeuner : tâche légère, parfait.' : 'Après le déjeuner, avance par petites étapes.';
+    if (m < 18 * 60) return isPro(t.uni) ? 'Deuxième souffle de l\'après-midi.' : 'Un moment pour toi entre deux efforts.';
+    return 'Fin de journée : en douceur.';
+  };
+  const breaks = () => {
+    if (!lunch && cur >= 12 * 60 + 15) { lunch = true; push('lunch', Math.max(cur, 12 * 60 + 30) > 13 * 60 + 30 ? cur : Math.max(cur, 12 * 60 + 30), 60, null, 'Vraie pause, loin des écrans si possible.'); work = 0; return; }
+  };
+  const pauseIf = len => { if (work > 0 && work + len > R.block + 15) { push('pause', cur, R.pause, null, mode === 'amb' ? 'Courte pause pour garder le rythme.' : 'Lève-toi, bois de l\'eau, respire.'); work = 0; breaks(); } };
+  const place = t => { const len = +t.dur || 30; pauseIf(len); push('task', cur, len, t, energyNote(cur, t)); work += len; used += len; };
+  let guard = 0;
+  while ((flex.length || fixed.length) && guard++ < 200) {
+    breaks();
+    const f = fixed[0];
+    let t = null;
+    if (f && hm2m(f.time) <= cur + 10) { fixed.shift(); if (hm2m(f.time) > cur) push('gap', cur, hm2m(f.time) - cur, null, 'Temps libre'); const len = +f.dur || 30; push('task', Math.max(cur, hm2m(f.time)), len, f, 'Heure fixée par toi.'); work += len; used += len; continue; }
+    if (!flex.length) { push('gap', cur, hm2m(f.time) - cur, null, 'Temps libre avant ton rendez-vous.'); continue; }
+    const inDip = cur >= 13 * 60 + 30 && cur < 15 * 60;
+    if (inDip) { const i = flex.findIndex(isLight); if (i >= 0) t = flex.splice(i, 1)[0]; }
+    if (!t && mode !== 'min' && cur >= 16 * 60 + 30) { const i = flex.findIndex(x => !isPro(x.uni)); if (i >= 0) t = flex.splice(i, 1)[0]; }
+    if (!t) t = flex.shift();
+    if (f && cur + (+t.dur || 30) > hm2m(f.time) + 10 && (+t.dur || 30) > hm2m(f.time) - cur) { const j = flex.findIndex(x => (+x.dur || 30) <= hm2m(f.time) - cur); flex.unshift(t); if (j >= 0) t = flex.splice(j + 1, 1)[0]; else { push('gap', cur, Math.max(5, hm2m(f.time) - cur), null, 'Temps libre avant ton rendez-vous.'); continue; } }
+    place(t);
+  }
+  if (mode === 'min') push('rest', cur, 0, null, 'Le reste de la journée est pour toi : repos, balade, rien du tout. C\'est permis.');
+  return {out, done, start, end: cur, used, budget, mode};
+}
+function scheduleHtml(d, p, cowork) {
+  const dd = day(d), sc = schedule(d, p);
+  const pauses = sc.out.filter(b => b.kind === 'pause' || b.kind === 'lunch').reduce((a, b) => a + b.len, 0);
+  const over = sc.used > sc.budget;
+  const icon = {pause: '☕', lunch: '🍽', gap: '·', rest: '🌙'};
+  const label = {pause: 'Pause', lunch: 'Déjeuner', gap: 'Libre', rest: 'Repos'};
+  const startChips = ['now', '07:00', '08:00', '09:00', '10:00', '14:00'];
+  const curStart = dd.start || 'now';
+  const intro = {min: 'Une seule chose importante, au meilleur moment, puis du repos.', eq: 'Le plus exigeant le matin, le plus léger après le déjeuner, et du temps pour toi.', amb: 'Des blocs de travail plus longs, des pauses courtes, et des actions bonus si tu as encore du temps.'}[sc.mode];
+  return `<div class="row between"><h3>Ma journée proposée</h3><span class="xs mut">${esc(MODES[sc.mode][1])}</span></div>
+    <p class="sm mut" style="margin:6px 0 10px">${esc(intro)}</p>
+    <div class="sm mut" style="margin-bottom:6px">Je commence à</div>
+    <div class="chips">${startChips.map(c => `<button class="chip ${curStart === c ? 'on' : ''}" data-act="dayStart" data-v="${c}">${c === 'now' ? 'Maintenant' : esc(c.replace(':00', ' h'))}</button>`).join('')}</div>
+    ${cowork ? '<p class="tag" style="margin-top:8px">🎓 Journée coworking formation</p>' : ''}
+    <div class="kpis" style="margin:12px 0"><div class="kpi"><b>${m2hm(sc.start).replace(':', ' h ')}</b><span>début</span></div><div class="kpi"><b>${m2hm(sc.end).replace(':', ' h ')}</b><span>fin prévue</span></div><div class="kpi"><b>${m2txt(sc.used)}</b><span>d'actions sur ${esc(dd.hours)} h dispo</span></div><div class="kpi"><b>${m2txt(pauses)}</b><span>de pauses</span></div></div>
+    ${over ? `<p class="notice">Tes priorités dépassent ton temps disponible de ${m2txt(sc.used - sc.budget)}. Tu peux en alléger une, ou te dire que c'est bien d'en faire une partie.</p>` : ''}
+    ${sc.end > 21 * 60 ? '<p class="notice">Ta journée finirait tard. Commence plus tôt, ou laisse une tâche pour demain.</p>' : ''}
+    <div class="tl-list">${sc.out.map(b => b.kind === 'task' ? `<div class="tl-row"><div class="tl-h">${m2hm(b.from)}<small>${m2hm(b.from + b.len)}</small></div>${taskRow(b.t, d, p.top.includes(b.t) ? '<span class="tag">priorité</span>' : '').replace('<div class="meta">', '<div class="xs" style="color:var(--gold);margin:2px 0;font-style:italic">' + esc(b.note) + '</div><div class="meta">')}</div>`
+      : b.kind === 'rest' ? `<div class="tl-row tl-soft"><div class="tl-h">${m2hm(b.from)}</div><div class="grow sm">🌙 ${esc(b.note)}</div></div>`
+      : `<div class="tl-row tl-soft"><div class="tl-h">${m2hm(b.from)}<small>${m2hm(b.from + b.len)}</small></div><div class="grow sm">${icon[b.kind]} ${label[b.kind]} · ${m2txt(b.len)}<div class="xs mut">${esc(b.note)}</div></div></div>`).join('') || `<p class="empty">${dd.rest ? 'Journée de repos : rien n\'est prévu, et c\'est très bien.' : 'Rien de prévu aujourd\'hui. Ajoute une tâche avec le bouton +, ou dicte-la.'}</p>`}</div>
+    ${sc.done.length ? `<details style="margin-top:8px"><summary class="sm">Déjà fait aujourd'hui (${sc.done.length}) ✓</summary>${sc.done.map(t => taskRow(t, d)).join('')}</details>` : ''}
+    ${sc.out.length && sc.mode !== 'min' ? `<p class="xs mut" style="margin-top:10px">Fin prévue vers ${m2hm(sc.end).replace(':', ' h ')}. Le reste de la soirée est à toi.</p>` : ''}`;
 }
 
 /* --- Business & univers --- */
@@ -1463,6 +1539,7 @@ const ACT = {
   setTopStep: el => { const [g, s] = el.dataset.id.split('|'); const t = stepToTask(g, s, today()); if (t) setTop(+el.dataset.i, t.id); },
   unTop: el => { const dd = day(today()); dd.top3.splice(+el.dataset.i, 1); saveR(); },
   mode: el => { const dd = day(today()); dd.mode = el.dataset.m; dd.rest = false; saveR(); },
+  dayStart: el => { day(today()).start = el.dataset.v; saveR(); },
   hours: el => { day(today()).hours = +el.dataset.h; saveR(); },
   takeSugg: el => { if (el.dataset.k === 'step') { const [g, s] = el.dataset.id.split('|'); stepToTask(g, s, today()); } else { const t = findT(el.dataset.id); if (t) t.date = today(); } toast('Ajouté à ta journée'); saveR(); },
   freeDay: () => { const p = plan(today()); let n = 0; p.aside.forEach(t => { if (!isRec(t)) { t.date = null; n++; } }); toast(n + ' tâche(s) remise(s) dans ta boîte, sans pression'); saveR(); },
