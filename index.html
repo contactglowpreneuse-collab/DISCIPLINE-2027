@@ -203,6 +203,7 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .mic-btn{width:44px;height:44px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);background:var(--card);color:var(--ink);font-size:19px;box-shadow:var(--shadow)}
 .mic-fab{bottom:calc(166px + env(safe-area-inset-bottom));width:50px;height:50px;right:21px;font-size:22px;background:var(--card);color:var(--ink);border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);box-shadow:var(--shadow)}
 @media (min-width:900px){.mic-fab{bottom:96px}}
+.ev-row{border:0;padding:10px 0}.ev-ic{flex:none;width:28px;height:28px;display:grid;place-items:center;font-size:17px}
 /* Options d'habillage */
 :root.bgc:not(.dk){--bg:#ffffff;--card:rgba(255,255,255,.92)}
 :root.bgc:not(.dk) body{background:radial-gradient(1000px 600px at 110% -10%,color-mix(in srgb,var(--acc) 6%,transparent),transparent 60%),radial-gradient(800px 500px at -20% 30%,color-mix(in srgb,var(--gold) 7%,transparent),transparent 60%),#fff;background-attachment:fixed}
@@ -421,8 +422,10 @@ function setDone(t, d, v) {
 }
 const tasksOn = d => S.tasks.filter(t => occurs(t, d) || (!isRec(t) && t.done && t.doneDay === d && t.date !== d));
 const sortTasks = arr => arr.slice().sort((a, b) => (a.time || '99') < (b.time || '99') ? -1 : (a.time || '99') > (b.time || '99') ? 1 : 0);
-const overdue = () => S.tasks.filter(t => !isRec(t) && !t.done && t.date && t.date < today());
-const inbox = () => S.tasks.filter(t => !isRec(t) && !t.done && !t.date);
+const isEv = t => t && t.kind === 'event';
+const overdue = () => S.tasks.filter(t => !isEv(t) && !isRec(t) && !t.done && t.date && t.date < today());
+const inbox = () => S.tasks.filter(t => !isEv(t) && !isRec(t) && !t.done && !t.date);
+const eventsOn = d => sortTasks(S.tasks.filter(t => isEv(t) && occurs(t, d)));
 function day(d) { if (!S.days[d]) S.days[d] = {mode: '', hours: S.settings.hoursDefault, top3: [], rest: false}; return S.days[d]; }
 function doneCountOn(d) { return tasksOn(d).filter(t => isDone(t, d)).length; }
 
@@ -493,8 +496,9 @@ const uniOpts = (cat) => () => [['', '— Aucun —']].concat(S.universes.filter
 const opts = arr => () => arr.map(x => Array.isArray(x) ? x : [x, x]);
 const RECUR = [['none','Une seule fois'],['daily','Tous les jours'],['weekdays','En semaine (lun.–ven.)'],['weekly','Certains jours de la semaine'],['monthly','Tous les mois (même date)']];
 const SCHEMAS = {
-  tasks: {title: 'Tâche', fields: [
-    ['title','Intitulé','text',{req:1}], ['uni','Univers','select',{o: uniOpts()}],
+  tasks: {title: 'Tâche ou rendez-vous', fields: [
+    ['kind','Type','select',{o: opts([['','✓ Tâche à faire'],['event','📅 Rendez-vous / événement']])}],
+    ['title','Intitulé','text',{req:1}], ['place','Lieu','text',{show: o => o.kind === 'event'}], ['uni','Univers','select',{o: uniOpts()}],
     ['date','Date (vide = boîte à tâches)','date'], ['time','Heure','time'], ['dur','Durée estimée (min)','number'],
     ['recur','Répétition','recur'], ['rem','Rappel à (heure)','time'],
     ['ess','Action essentielle (gardée même en mode minimum)','check'],
@@ -667,7 +671,7 @@ function taskRow(t, d, extra = '') {
 /* Proposition de journée selon l'énergie — sans culpabilité, sans report automatique */
 function plan(d) {
   const dd = day(d), mode = dd.mode || 'eq', budget = (+dd.hours || 6) * 60;
-  const all = sortTasks(tasksOn(d)), top = dd.top3.map(id => S.tasks.find(t => t.id === id)).filter(Boolean);
+  const all = sortTasks(tasksOn(d).filter(t => !isEv(t))), top = dd.top3.map(id => S.tasks.find(t => t.id === id)).filter(Boolean);
   const rest = all.filter(t => !dd.top3.includes(t.id));
   let used = top.reduce((a, t) => a + (+t.dur || 30), 0), keep = [], sugg = [];
   if (dd.rest) { keep = rest.filter(t => t.ess).slice(0, 2); }
@@ -752,7 +756,8 @@ function viewHome() {
 function viewPlanning() {
   const t0 = today(); selDay = selDay || t0; planWeek = planWeek || monday(selDay);
   const days = [...Array(7)].map((_, i) => addDays(planWeek, i));
-  const list = sortTasks(tasksOn(selDay)), od = overdue(), ib = inbox();
+  const list = sortTasks(tasksOn(selDay).filter(t => !isEv(t))), evs = eventsOn(selDay), od = overdue(), ib = inbox();
+  const upc = []; for (let i = 0; i < 45 && upc.length < 8; i++) { const dd2 = addDays(t0, i); eventsOn(dd2).forEach(e => upc.length < 8 && upc.push([dd2, e])); }
   const rec = S.tasks.filter(isRec);
   const cow = (S.settings.cowork || []).includes(dow(selDay));
   const dd = S.days[selDay];
@@ -762,8 +767,10 @@ function viewPlanning() {
   <section class="card">
     <div class="row between"><h3>${esc(fmtLong(selDay))}</h3><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn mic-btn" data-act="voice" data-d="${selDay}" aria-label="Dicter des tâches pour ce jour">🎙</button><button class="btn sm" data-act="newTask" data-d="${selDay}">+ Tâche</button></div></div>
     <div class="row" style="margin-top:6px">${cow ? '<span class="tag">🎓 Coworking formation</span>' : ''}${dd && dd.rest ? '<span class="tag">🌙 Repos</span>' : ''}${dd && dd.mode ? `<span class="tag">Énergie : ${esc(MODES[dd.mode][1].toLowerCase())}</span>` : ''}</div>
-    ${list.length ? list.map(t => taskRow(t, selDay)).join('') : '<p class="empty">Journée libre pour l\'instant.</p>'}
+    ${evs.length ? `<div style="margin-top:8px">${evs.map(e => eventRow(e, selDay)).join('')}</div>` : ''}
+    ${list.length ? list.map(t => taskRow(t, selDay)).join('') : evs.length ? '' : '<p class="empty">Journée libre pour l\'instant.</p>'}
   </section>
+  <section class="card"><div class="row between"><h3>📅 Mon agenda</h3><button class="btn sec sm" data-act="newEvent" data-d="${selDay}">+ Rendez-vous</button></div>${upc.length ? upc.map(([dd2, e]) => `<div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="tag" style="margin-top:14px;flex:none">${esc(fmtDate(dd2))}</span><div class="grow">${eventRow(e, dd2)}</div></div>`).join('') : '<p class="empty">Aucun rendez-vous à venir. Dicte-les avec le micro 🎙.</p>'}</section>
   ${od.length ? `<section class="card"><h3>À replanifier, sans pression</h3><p class="xs mut">Ces tâches n'ont pas été faites le jour prévu. Elles ne s'ajoutent pas toutes seules à ta journée : décide simplement de leur place.</p>
     ${od.map(t => taskRow(t, t.date, `<div class="row" style="gap:4px;flex-direction:column"><button class="btn sec sm" data-act="resched" data-id="${t.id}" data-to="today">Aujourd'hui</button><button class="btn ghost sm" data-act="resched" data-id="${t.id}" data-to="inbox">Plus tard</button></div>`)).join('')}</section>` : ''}
   <section class="card"><div class="row between"><h3>Ma boîte à tâches</h3><button class="btn sec sm" data-act="newTask" data-d="">+ Ajouter</button></div><p class="xs mut">Les tâches sans date. Pioche dedans quand tu as de l'énergie.</p>
@@ -810,7 +817,8 @@ function schedule(d, p) {
   const tops = dd.rest ? [] : mode === 'min' ? p.top.filter(t => isDone(t, d) || t === firstTop) : p.top;
   const all = [...tops, ...p.keep.filter(t => !p.top.includes(t))];
   const done = all.filter(t => isDone(t, d)), todo = all.filter(t => !isDone(t, d));
-  const fixed = todo.filter(t => t.time).sort((a, b) => hm2m(a.time) - hm2m(b.time));
+  const evs = dd.rest ? [] : eventsOn(d).filter(t => t.time && (d !== today() || hm2m(t.time) + (+t.dur || 60) > start));
+  const fixed = todo.filter(t => t.time).concat(evs).sort((a, b) => hm2m(a.time) - hm2m(b.time));
   const prioIdx = t => { const i = p.top.indexOf(t); return i < 0 ? 9 : i; };
   let flex = todo.filter(t => !t.time).sort((a, b) => prioIdx(a) - prioIdx(b) || (isPro(b.uni) - isPro(a.uni)) || (+b.dur || 30) - (+a.dur || 30));
   const out = []; let cur = start, work = 0, lunch = start >= 13 * 60 + 30, budget = (+dd.hours || 6) * 60, used = 0;
@@ -832,7 +840,7 @@ function schedule(d, p) {
     breaks();
     const f = fixed[0];
     let t = null;
-    if (f && hm2m(f.time) <= cur + 10) { fixed.shift(); if (hm2m(f.time) > cur) push('gap', cur, hm2m(f.time) - cur, null, 'Temps libre'); const len = +f.dur || 30; push('task', Math.max(cur, hm2m(f.time)), len, f, 'Heure fixée par toi.'); work += len; used += len; continue; }
+    if (f && hm2m(f.time) <= cur + 10) { fixed.shift(); if (hm2m(f.time) > cur) push('gap', cur, hm2m(f.time) - cur, null, 'Temps libre'); const len = +f.dur || (isEv(f) ? 60 : 30); push(isEv(f) ? 'event' : 'task', Math.max(cur, hm2m(f.time)), len, f, isEv(f) ? 'Rendez-vous' + (f.place ? ' · ' + f.place : '') : 'Heure fixée par toi.'); work += len; used += len; continue; }
     if (!flex.length) { push('gap', cur, hm2m(f.time) - cur, null, 'Temps libre avant ton rendez-vous.'); continue; }
     const inDip = cur >= 13 * 60 + 30 && cur < 15 * 60;
     if (inDip) { const i = flex.findIndex(isLight); if (i >= 0) t = flex.splice(i, 1)[0]; }
@@ -858,14 +866,29 @@ function scheduleHtml(d, p, cowork) {
     <div class="sm mut" style="margin-bottom:6px">Je commence à</div>
     <div class="chips">${startChips.map(c => `<button class="chip ${curStart === c ? 'on' : ''}" data-act="dayStart" data-v="${c}">${c === 'now' ? 'Maintenant' : esc(c.replace(':00', ' h'))}</button>`).join('')}</div>
     ${cowork ? '<p class="tag" style="margin-top:8px">🎓 Journée coworking formation</p>' : ''}
+    ${eventsOn(d).filter(e => !e.time).map(e => eventRow(e, d)).join('')}
     <div class="kpis" style="margin:12px 0"><div class="kpi"><b>${m2hm(sc.start).replace(':', ' h ')}</b><span>début</span></div><div class="kpi"><b>${m2hm(sc.end).replace(':', ' h ')}</b><span>fin prévue</span></div><div class="kpi"><b>${m2txt(sc.used)}</b><span>d'actions sur ${esc(dd.hours)} h dispo</span></div><div class="kpi"><b>${m2txt(pauses)}</b><span>de pauses</span></div></div>
     ${over ? `<p class="notice">Tes priorités dépassent ton temps disponible de ${m2txt(sc.used - sc.budget)}. Tu peux en alléger une, ou te dire que c'est bien d'en faire une partie.</p>` : ''}
     ${sc.end > 21 * 60 ? '<p class="notice">Ta journée finirait tard. Commence plus tôt, ou laisse une tâche pour demain.</p>' : ''}
-    <div class="tl-list">${sc.out.map(b => b.kind === 'task' ? `<div class="tl-row"><div class="tl-h">${m2hm(b.from)}<small>${m2hm(b.from + b.len)}</small></div>${taskRow(b.t, d, p.top.includes(b.t) ? '<span class="tag">priorité</span>' : '').replace('<div class="meta">', '<div class="xs" style="color:var(--gold);margin:2px 0;font-style:italic">' + esc(b.note) + '</div><div class="meta">')}</div>`
+    <div class="tl-list">${sc.out.map(b => b.kind === 'event' ? `<div class="tl-row"><div class="tl-h">${m2hm(b.from)}<small>${m2hm(b.from + b.len)}</small></div>${eventRow(b.t, d)}</div>` : b.kind === 'task' ? `<div class="tl-row"><div class="tl-h">${m2hm(b.from)}<small>${m2hm(b.from + b.len)}</small></div>${taskRow(b.t, d, p.top.includes(b.t) ? '<span class="tag">priorité</span>' : '').replace('<div class="meta">', '<div class="xs" style="color:var(--gold);margin:2px 0;font-style:italic">' + esc(b.note) + '</div><div class="meta">')}</div>`
       : b.kind === 'rest' ? `<div class="tl-row tl-soft"><div class="tl-h">${m2hm(b.from)}</div><div class="grow sm">🌙 ${esc(b.note)}</div></div>`
       : `<div class="tl-row tl-soft"><div class="tl-h">${m2hm(b.from)}<small>${m2hm(b.from + b.len)}</small></div><div class="grow sm">${icon[b.kind]} ${label[b.kind]} · ${m2txt(b.len)}<div class="xs mut">${esc(b.note)}</div></div></div>`).join('') || `<p class="empty">${dd.rest ? 'Journée de repos : rien n\'est prévu, et c\'est très bien.' : 'Rien de prévu aujourd\'hui. Ajoute une tâche avec le bouton +, ou dicte-la.'}</p>`}</div>
     ${sc.done.length ? `<details style="margin-top:8px"><summary class="sm">Déjà fait aujourd'hui (${sc.done.length}) ✓</summary>${sc.done.map(t => taskRow(t, d)).join('')}</details>` : ''}
     ${sc.out.length && sc.mode !== 'min' ? `<p class="xs mut" style="margin-top:10px">Fin prévue vers ${m2hm(sc.end).replace(':', ' h ')}. Le reste de la soirée est à toi.</p>` : ''}`;
+}
+
+/* Rendez-vous : affichage et ajout à l'agenda du téléphone */
+function gcalLink(e, d) {
+  const D = (d || e.date || today()).replace(/-/g, '');
+  let dates;
+  if (e.time) { const st = hm2m(e.time), en = st + (+e.dur || 60), f = m => D + 'T' + pad(Math.floor(m / 60)) + pad(m % 60) + '00'; dates = f(st) + '/' + (en >= 1440 ? f(1439) : f(en)); }
+  else { const nx = addDays(d || e.date || today(), 1).replace(/-/g, ''); dates = D + '/' + nx; }
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title) + '&dates=' + dates + '&ctz=Europe%2FParis' + (e.place ? '&location=' + encodeURIComponent(e.place) : '') + (e.notes ? '&details=' + encodeURIComponent(e.notes) : '');
+}
+function eventRow(e, d) {
+  return `<div class="task ev-row"><span class="ev-ic" aria-hidden="true">📅</span><div class="grow"><button class="t" style="text-align:left" data-act="edit" data-c="tasks" data-id="${e.id}">${esc(e.title)}</button>
+    <div class="meta">${e.time ? '🕐 ' + esc(e.time.replace(':', ' h ')) : 'Toute la journée'}${e.place ? ' · 📍 ' + esc(e.place) : ''}${e.uni ? ' · ' + esc((uni(e.uni) || {}).name || '') : ''}${isRec(e) ? ' · ↻' : ''}</div>
+    <div class="row" style="gap:6px;margin-top:6px"><a class="btn ghost sm" href="${esc(gcalLink(e, d))}" target="_blank" rel="noopener">+ Agenda Google</a><button class="btn ghost sm" data-act="evIcs" data-id="${e.id}" data-d="${d}">+ Autre agenda (.ics)</button></div></div></div>`;
 }
 
 /* --- Business & univers --- */
@@ -1492,7 +1515,7 @@ async function voiceReview() {
       el.querySelectorAll('.v-row').forEach((r, i) => {
         const [keep, ti, da, tm] = r.querySelectorAll('input'), un = r.querySelector('select').value, top = r.querySelector('.v-top').checked;
         if (!keep.checked || !ti.value.trim()) return;
-        const t = newTask({title: ti.value.trim(), date: da.value || null, time: tm.value, dur: list[i].dur || 30, ess: !!list[i].ess, rem: list[i].rem && tm.value ? tm.value : '', uni: un});
+        const t = newTask({kind: list[i].kind || '', place: list[i].place || '', title: ti.value.trim(), date: da.value || null, time: tm.value, dur: list[i].dur || 30, ess: !!list[i].ess, rem: list[i].rem && tm.value ? tm.value : '', uni: un});
         if (top && t.date === t0 && dd.top3.filter(Boolean).length < 3) { dd.top3 = dd.top3.filter(Boolean); dd.top3.push(t.id); }
         n++;
       });
@@ -1551,8 +1574,10 @@ function parseOne(p, t0) {
     const d0 = parse(t0), dd = /^(1er|premier)$/i.test(m[1]) ? 1 : +m[1], mo = MONTHS_N.indexOf(norm(m[2]));
     let d = new Date(d0.getFullYear(), mo, dd); if (ymd(d) < t0) d = new Date(d0.getFullYear() + 1, mo, dd); date = ymd(d); dateSet = true; cut(m[0]);
   }
-  if (!dateSet) { const w = WD.findIndex(d => new RegExp('\\b' + d + '\\b').test(n())); if (w >= 0) { const nextWeek = new RegExp(WD[w] + ' prochain').test(n()); let d = addDays(t0, 1); while (dow(d) !== w) d = addDays(d, 1); if (nextWeek && addDays(d, 0) < addDays(t0, 7) && dow(t0) !== w && false) d = addDays(d, 7); date = d; dateSet = true; cut(new RegExp('\\b(ce |le )?' + WD[w] + '( prochain| matin| soir| après-midi)?\\b', 'i')); if (/matin/.test(n()) === false && new RegExp(WD[w] + ' matin').test(norm(p))) time = '09:00'; } }
+  if (!dateSet) { const w = WD.findIndex(d => new RegExp('\\b' + d + '\\b').test(n())); if (w >= 0) { const nextWeek = new RegExp(WD[w] + ' prochain').test(n()); let d = addDays(t0, 1); while (dow(d) !== w) d = addDays(d, 1); if (nextWeek && addDays(d, 0) < addDays(t0, 7) && dow(t0) !== w && false) d = addDays(d, 7); date = d; dateSet = true; cut(new RegExp('\\b(ce |le )?' + WD[w] + '( prochain)?\\b', 'i')); if (/matin/.test(n()) === false && new RegExp(WD[w] + ' matin').test(norm(p))) time = '09:00'; } }
   if (!dateSet && (m = s.match(/\ble (\d{1,2})(?:er)?\b(?!\s*h)/i)) && +m[1] >= 1 && +m[1] <= 31) { const d0 = parse(t0); let d = new Date(d0.getFullYear(), d0.getMonth(), +m[1]); if (ymd(d) < t0) d = new Date(d0.getFullYear(), d0.getMonth() + 1, +m[1]); date = ymd(d); dateSet = true; cut(m[0]); }
+  if (!dur && (m = s.match(/\b(?:pendant|durant|pour|en) (\d+)\s*(min(?:utes?)?|h(?:eures?)?)\b/i))) { dur = +m[1] * (/^h/i.test(m[2]) ? 60 : 1); cut(m[0]); }
+  else if (!dur && /pendant une heure|pendant 1 heure/i.test(s)) { dur = 60; cut(/pendant une heure/i); }
   // plage horaire « de 10 h à 11 h 30 »
   if ((m = s.match(/\bde (\d{1,2})\s*(?:h|heures?|:)\s*(\d{2})? ?(?:à|a|jusqu'à) (\d{1,2})\s*(?:h|heures?|:)\s*(\d{2})?/i))) { time = pad(+m[1]) + ':' + pad(+(m[2] || 0)); dur = (+m[3] * 60 + +(m[4] || 0)) - (+m[1] * 60 + +(m[2] || 0)); cut(m[0]); }
   if (!time && (m = s.match(/(?:\s(?:à|a|vers|pour))?\s*\b(\d{1,2})\s*(?:h|heures?|:)\s*(\d{2}|et demie?|et quart|moins le quart)?\b/i)) && +m[1] < 24) {
@@ -1563,16 +1588,18 @@ function parseOne(p, t0) {
   }
   if (!time) { const P = [[/\bà midi\b|\bmidi\b/i, '12:00'], [/\b(en )?fin de matinée\b/i, '11:00'], [/\b(ce |le |en |dans la )?matin(ée)?\b/i, '09:00'], [/\b(cet |l'|en |dans l')?après[- ]?midi\b/i, '14:00'], [/\b(en )?fin de journée\b/i, '17:30'], [/\b(ce |le )?soir\b/i, '19:00']]; for (const [rx, v] of P) if (rx.test(s)) { time = v; cut(rx); break; } }
   else cut(/\b(ce |le )?(matin|soir)\b|\b(cet |l')?après[- ]?midi\b/i);
-  if (!dur && (m = s.match(/\b(?:pendant|durant|pour|en) (\d+)\s*(min(?:utes?)?|h(?:eures?)?)\b/i))) { dur = +m[1] * (/^h/i.test(m[2]) ? 60 : 1); cut(m[0]); }
-  else if (!dur && /pendant une heure|pendant 1 heure/i.test(s)) { dur = 60; cut(/pendant une heure/i); }
   const rem = /rappel|rappelle|préviens|n'oublie/i.test(p);
+  const np = norm(p), isEvent = /\b(rendez vous|rdv|rendezvous|reunion|entretien|consultation|visio|rencontre avec|dejeuner avec|diner avec|apero avec|soiree chez|anniversaire|mariage|bapteme|seminaire|salon|conference|webinaire|atelier|spectacle|concert|cinema avec|vol |train |chez le |chez la |chez l |chez mon |chez ma |au cabinet)\b/.test(' ' + np + ' ');
+  let place = '';
   const ess = /important|essentiel|urgent|absolument|priorit/i.test(p);
   s = s.replace(/\b(c'est )?(très |super )?(important|urgent|essentiel)\b|\babsolument\b|\ben priorité\b/gi, ' ');
   s = s.replace(/^\s*(et\s+|alors\s+|donc\s+|euh\s+|bon\s+)*(il faut (absolument )?que je(?! (prenne|fasse|passe|aille|mette|voie|fixe)\b)|il faut(?! (absolument )?que je)|faut que je|je dois|j'ai|je veux|je vais|je voudrais|penser à|pense à|n'oublie pas de|ne pas oublier de|rappelle[- ]moi de|rappelle[- ]moi|mets?[- ]moi un rappel pour|mets?[- ]moi|ajoute|note|rajoute|programme|planifie|rappel\s*:?)\s+/i, ' ');
   s = s.replace(/^\s*(il faut (absolument )?)?que je (prenne|fasse|passe|aille|mette|voie|fixe)\b/i, (m, x, y, v) => ' ' + ({prenne:'prendre', fasse:'faire', passe:'passer', aille:'aller', mette:'mettre', voie:'voir', fixe:'fixer'})[v.toLowerCase()]);
   s = s.replace(/^\s*(de |d')/i, ' ').replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim().replace(/^[,.\s]+|[,.\s]+$/g, '');
   if (!s) return null;
-  return {title: s.charAt(0).toUpperCase() + s.slice(1), date, time, dur: dur || 0, rem: rem && time ? time : '', ess, uni: guessUni(s + ' ' + p), dateSet};
+  s = s.replace(/^(j'ai |on a |nous avons )/i, '');
+  { const pm = s.match(/\s((?:au|à la|à l') (?:cabinet|mairie|banque|hôpital|clinique|bureau|centre|restaurant|café|salle)\b[^,]{0,30})$/i); if (isEvent && pm) place = pm[1].trim(); }
+  return {title: s.charAt(0).toUpperCase() + s.slice(1), date, time, dur: dur || 0, rem: rem && time ? time : '', ess, uni: guessUni(s + ' ' + p), dateSet, kind: isEvent ? 'event' : '', place};
 }
 function parseVoice(txt) {
   const t0 = today();
@@ -1594,7 +1621,7 @@ async function smartParse(txt) {
     const cats = S.universes.map(u => u.id + ' = ' + u.name).join('; ');
     const out = await SMART.json(`Tu transformes une dictée vocale en tâches pour un agenda personnel, en français.
 Aujourd'hui : ${DAYS[dow(t0)]} ${t0}. Catégories (id = nom) : ${cats}.
-Pour chaque tâche distincte, donne : title (court, à l'infinitif, sans date ni heure), date (AAAA-MM-JJ, aujourd'hui si rien n'est dit), time ("HH:MM" ou ""), dur (minutes, 0 si inconnu), uni (un id de la liste, ou "" si aucun ne convient), ess (true si dit important ou urgent).
+Pour chaque élément distinct, donne : kind ("event" pour un rendez-vous ou événement à une date — notaire, médecin, réunion, dîner, anniversaire… —, "" pour une tâche à faire), place (lieu si dit, sinon ""), title (court, sans date ni heure ; à l'infinitif pour une tâche, nominal pour un rendez-vous ex. "Rendez-vous chez le notaire"), date (AAAA-MM-JJ, aujourd'hui si rien n'est dit), time ("HH:MM" ou ""), dur (minutes, 0 si inconnu), uni (un id de la liste, ou "" si aucun ne convient), ess (true si dit important ou urgent).
 "matin" = 09:00, "midi" = 12:00, "après-midi" = 14:00, "soir" = 19:00 si aucune heure précise.
 Réponds uniquement avec un tableau JSON, par ex. [{"title":"Appeler la banque","date":"${addDays(t0, 1)}","time":"10:00","dur":0,"uni":"finances","ess":false}].
 Dictée : """${String(txt).slice(0, 3000)}"""`, {modelTier: 'quick'});
@@ -1602,7 +1629,7 @@ Dictée : """${String(txt).slice(0, 3000)}"""`, {modelTier: 'quick'});
     const ids = new Set(S.universes.map(u => u.id));
     return out.filter(x => x && x.title).slice(0, 20).map((x, i) => ({
       title: String(x.title).slice(0, 140), date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : t0, time: /^\d{2}:\d{2}$/.test(x.time) ? x.time : '',
-      dur: Math.max(0, Math.min(600, +x.dur || 0)), uni: Voice.uni || (ids.has(x.uni) ? x.uni : ''), ess: !!x.ess, rem: (local[i] || {}).rem ? x.time : '', dateSet: true
+      dur: Math.max(0, Math.min(600, +x.dur || 0)), uni: Voice.uni || (ids.has(x.uni) ? x.uni : ''), ess: !!x.ess, kind: x.kind === 'event' || (local[i] || {}).kind === 'event' ? 'event' : '', place: String(x.place || (local[i] || {}).place || '').slice(0, 80), rem: (local[i] || {}).rem ? x.time : '', dateSet: true
     }));
   } catch (e) { return local; }
 }
@@ -1628,11 +1655,11 @@ async function captureGo() {
   if (!list.length) { closeSheet(); return toast('Je n\'ai pas trouvé de tâche dans ta phrase.'); }
   if (S.settings.voiceReview) { Voice.uni = ''; Voice.date = ''; openVoice(); const b = voiceBox(); if (b) b.value = full; return voiceReview(); }
   const t0 = today();
-  lastCapture = list.map(x => newTask({title: x.title, date: x.date || t0, time: x.time || '', dur: x.dur || 30, rem: x.rem || (x.time && S.settings.autoRem ? x.time : ''), uni: x.uni || '', ess: !!x.ess}).id);
+  lastCapture = list.map(x => newTask({kind: x.kind || '', place: x.place || '', title: x.title, date: x.date || t0, time: x.time || '', dur: x.dur || (x.kind === 'event' ? 60 : 30), rem: x.rem || (x.time && S.settings.autoRem ? x.time : ''), uni: x.uni || '', ess: !!x.ess}).id);
   Store.save(); render();
   const ts = lastCapture.map(findT).filter(Boolean);
-  sheet(`<h3>✓ ${ts.length} tâche${ts.length > 1 ? 's' : ''} rangée${ts.length > 1 ? 's' : ''}</h3>
-    ${ts.map(t => `<div class="list-item"><span class="grow"><b>${esc(t.title)}</b><div class="xs mut">${t.date === t0 ? 'Aujourd\'hui' : esc(fmtLong(t.date))}${t.time ? ' à ' + esc(t.time.replace(':', ' h ')) : ''}${t.uni ? ' · ' + esc(uniLabel(t.uni)) : ' · sans catégorie'}${t.ess ? ' · importante' : ''}</div></span><button class="btn ghost sm" data-act="captureEdit" data-id="${t.id}">Modifier</button></div>`).join('')}
+  sheet(`<h3>✓ ${ts.length > 1 ? ts.length + ' éléments rangés' : 'C\'est rangé'}</h3>
+    ${ts.map(t => isEv(t) ? `<div class="card" style="padding:12px 14px;margin:8px 0"><div class="xs" style="color:var(--gold)">📅 Rendez-vous ajouté à ton agenda DISCIPLINE</div>${eventRow(t, t.date)}<button class="btn ghost sm" data-act="captureEdit" data-id="${t.id}">Modifier</button></div>` : `<div class="list-item"><span class="grow"><b>${esc(t.title)}</b><div class="xs mut">${t.date === t0 ? 'Aujourd\'hui' : esc(fmtLong(t.date))}${t.time ? ' à ' + esc(t.time.replace(':', ' h ')) : ''}${t.uni ? ' · ' + esc(uniLabel(t.uni)) : ' · sans catégorie'}${t.ess ? ' · importante' : ''}</div></span><button class="btn ghost sm" data-act="captureEdit" data-id="${t.id}">Modifier</button></div>`).join('')}
     <div class="row" style="margin-top:14px"><button class="btn" data-act="close">Parfait</button><button class="btn sec" data-act="capture">🎙 Encore une</button><button class="btn ghost" data-act="captureUndo">Annuler</button></div>`);
 }
 
@@ -1641,7 +1668,7 @@ const findT = id => S.tasks.find(t => t.id === id);
 const saveR = () => { Store.save(); render(); };
 function pickTop(i) {
   const d = today(), dd = day(d);
-  const cand = sortTasks(tasksOn(d)).filter(t => !dd.top3.includes(t.id) && !isDone(t, d));
+  const cand = sortTasks(tasksOn(d)).filter(t => !isEv(t) && !dd.top3.includes(t.id) && !isDone(t, d));
   const ib = inbox().filter(t => !dd.top3.includes(t.id));
   const steps = []; S.goals.forEach(g => (g.steps || []).filter(s => !s.done).slice(0, 2).forEach(s => steps.push({g, s})));
   const L = (arr, f) => arr.map(f).join('');
@@ -1700,6 +1727,8 @@ const ACT = {
   },
   edit: el => openForm(el.dataset.c, el.dataset.id),
   new: el => openForm(el.dataset.c, null, el.dataset.def ? JSON.parse(el.dataset.def) : {}),
+  newEvent: el => openForm('tasks', null, {kind: 'event', date: el.dataset.d || today(), time: '', dur: 60, recur: {t: 'none', days: []}, doneDates: {}}),
+  evIcs: el => { const e = findT(el.dataset.id); if (!e) return; download(slugify(e.title) + '.ics', eventIcs(e, el.dataset.d), 'text/calendar'); },
   newTask: el => openForm('tasks', null, {date: el.dataset.d || null, uni: el.dataset.uni || '', dur: 30, recur: {t: 'none', days: []}, doneDates: {}}),
   newGoal: el => openForm('goals', null, {level: el.dataset.lv || 'annee', parent: el.dataset.parent || '', uni: el.dataset.uni || (el.dataset.parent ? (S.goals.find(g => g.id === el.dataset.parent) || {}).uni : '') || '', steps: [], period: el.dataset.lv ? '' : String(new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0))}),
   newUni: el => openForm('universes', null, {cat: el.dataset.cat, icon: el.dataset.cat === 'business' ? '🚀' : '🌸', color: '#d6336c', mod: ''}, u => { location.hash = 'u-' + u.id; render(); }),
@@ -1805,6 +1834,16 @@ function importData(txt) {
     if (!o || !Array.isArray(o.tasks) || !o.settings) throw 0;
     ask('Remplacer toutes tes données actuelles par cette sauvegarde ?', () => { S = migrate(o); S.updatedAt = Date.now(); Store.save(); applyTheme(); render(); toast('Sauvegarde restaurée ✓'); }, 'Restaurer');
   } catch (e) { toast('Ce fichier n\'est pas une sauvegarde DISCIPLINE 2027 valide.'); }
+}
+const slugify = s => norm(s).replace(/ /g, '-').slice(0, 40) || 'rendez-vous';
+function eventIcs(e, d) {
+  d = d || e.date || today(); const D = d.replace(/-/g, ''), ie = s => String(s).replace(/[\\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DISCIPLINE 2027//FR', 'BEGIN:VEVENT', 'UID:' + e.id + D + '@discipline2027', 'DTSTAMP:' + today().replace(/-/g, '') + 'T000000'];
+  if (e.time) { const st = hm2m(e.time), en = Math.min(1439, st + (+e.dur || 60)); L.push('DTSTART:' + D + 'T' + e.time.replace(':', '') + '00', 'DTEND:' + D + 'T' + pad(Math.floor(en / 60)) + pad(en % 60) + '00'); }
+  else L.push('DTSTART;VALUE=DATE:' + D, 'DTEND;VALUE=DATE:' + addDays(d, 1).replace(/-/g, ''));
+  L.push('SUMMARY:' + ie(e.title)); if (e.place) L.push('LOCATION:' + ie(e.place));
+  L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + ie(e.title), 'TRIGGER:' + (e.time ? '-PT1H' : 'PT9H'), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
+  return L.join('\r\n');
 }
 async function download(name, text, mime) {
   try {
