@@ -220,6 +220,33 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 :root.gld .tick{border-color:var(--gold)}:root.gld .tick.on{background:var(--gold)}
 :root.gld .chip.on{background:var(--gold);border-color:var(--gold)}
 :root.gld .fab{background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 85%,#fff),var(--gold));box-shadow:0 14px 30px -10px var(--gold)}
+
+/* Rituels, mode Maintenant, copilote */
+.duo{flex-wrap:nowrap;gap:10px;margin:4px 0 14px}.duo .btn{flex:1;min-height:56px;font-size:16px}
+.ritual{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px 20px;margin:4px 0 14px;border-radius:26px;background:linear-gradient(135deg,color-mix(in srgb,var(--gold,#c9a45c) 26%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--gold,#c9a45c) 45%,transparent);color:var(--ink);box-shadow:0 14px 30px -22px #0006}
+.ritual>span:first-child{font-size:28px}.ritual b{display:block;font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:600}.ritual small{color:var(--mut);font-size:13px}
+.ritual.pm{background:linear-gradient(135deg,color-mix(in srgb,var(--deep) 88%,#000),var(--deep));color:#fff;border-color:color-mix(in srgb,var(--gold,#c9a45c) 40%,transparent)}.ritual.pm small{color:#ffffffb0}
+.rdots{display:flex;gap:6px;justify-content:center;margin:-4px 0 14px}.rdots i{width:28px;height:4px;border-radius:4px;background:var(--line)}.rdots i.on{background:var(--acc)}
+.sheet .k{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.pick{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin:6px 0;border-radius:18px;border:1px solid var(--line);background:var(--card)}
+.pick b{display:block;font-weight:500}.pick .xs{display:block}.pick.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.pn{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:14px}.pick.on .pn{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg.mini{grid-template-columns:repeat(3,auto);padding:3px;border-radius:12px}.seg.mini button{min-height:34px;font-size:13px;padding:4px 10px;border-radius:9px}
+.chip.mood{font-size:24px;padding:4px 12px}.chip.mood.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.cop h3{font-size:18px;letter-spacing:.04em}.ci{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.ci:first-of-type{border-top:0}.cic{font-size:22px;line-height:1.2}.ci .btn{margin-top:6px}
+.focus{position:fixed;inset:0;z-index:60;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--deep) 70%,var(--acc)) 0%,var(--deep) 55%,color-mix(in srgb,var(--deep) 80%,#000) 100%);color:#fff;overflow:auto;animation:fin .25s ease}
+@keyframes fin{from{opacity:0;transform:scale(.98)}to{opacity:1}}
+.fx{max-width:520px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 22px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:100%}
+.focus .k{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold,#e7c88a)}
+.ft{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:34px;line-height:1.15;margin:18px 0 6px;color:#fff}
+.focus .tl{opacity:.75}.focus .icon-btn{color:#fff;background:#ffffff14}
+.ring{position:relative;width:min(72vw,280px);aspect-ratio:1;margin:22px auto 16px}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.rb{fill:none;stroke:#ffffff1c;stroke-width:6}.rf{fill:none;stroke:var(--gold,#e7c88a);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.rt{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.rt b{font-family:'Cormorant Garamond',serif;font-size:64px;font-weight:500;font-variant-numeric:tabular-nums}.rt span{font-size:12px;letter-spacing:.16em;text-transform:uppercase;opacity:.65}
+.focus .chip{background:#ffffff10;border-color:#ffffff30;color:#fff}.focus .chip.on{background:#fff;color:var(--deep)}
+.focus .btn.sec{background:#ffffff1a;color:#fff}.focus .btn.fdone{background:var(--gold,#e7c88a);color:#2a1620}
+.focus .btn.ghost{margin:14px auto 0;color:#ffffffd0;border-color:#ffffff40;background:none}
+.fidea{display:flex;gap:8px;margin-top:auto;padding-top:22px}.fidea input{background:#ffffff12;border-color:#ffffff26;color:#fff}.fidea input::placeholder{color:#ffffff80}
 </style>
 </head>
 <body>
@@ -718,12 +745,14 @@ function viewHome() {
   <section class="hero">
     <div class="k">Mon objectif 2027</div>
     <div class="motto">${esc(st.motto)}</div>
-    <p class="tl">${esc(st.tagline)}</p>
+    <p class="tl">${dd.intention ? '✦ ' + esc(dd.intention) : esc(st.tagline)}</p>
     <div class="row between" style="margin-top:14px"><span class="k">Mes priorités accomplies</span><b>${topDone}/${nTop}</b></div>
     <div class="bar" style="background:#ffffff33;margin-top:6px"><i style="width:${pct(topDone, nTop)}%;background:#fff"></i></div>
   </section>
   ${isReviewDay ? `<div class="banner"><b>C'est dimanche : ton rendez-vous avec toi-même t'attend.</b><p class="sm">Dix minutes pour faire le bilan et préparer ta semaine.</p><a class="btn sm" href="#bilan">Commencer mon bilan</a></div>` : ''}
-  <button class="btn" data-act="voice" style="width:100%;min-height:56px;margin:4px 0 6px;font-size:16px">🎙 Dicter mes tâches</button>
+  ${ritualBanner()}
+  <div class="row duo"><button class="btn" data-act="focus">▶ Maintenant</button><button class="btn sec" data-act="voice">🎙 Dicter</button></div>
+  ${copilotCard(2)}
   <section class="card">
     <h3>Mes 3 priorités du jour</h3>
     ${[0, 1, 2].map(i => topSlot(i, d)).join('')}
@@ -1353,6 +1382,7 @@ function viewReview() {
   <div class="row between" style="margin-bottom:8px"><button class="btn sec sm" data-act="rvW" data-n="-7">‹ Semaine précédente</button><button class="btn sec sm" data-act="rvW" data-n="7">Suivante ›</button></div>
   <div class="kpis"><div class="kpi"><b>${st.done.length}</b><span>actions accomplies</span></div><div class="kpi"><b>${st.prioDone}/${st.prioTot}</b><span>priorités du jour</span></div><div class="kpi"><b>${Math.round(st.persoMin / 60 * 10) / 10} h</b><span>de temps personnel</span></div><div class="kpi"><b>${st.rest}</b><span>jour(s) de repos assumé(s)</span></div></div>
   <section class="card"><h3>Où est allée mon énergie</h3><div class="bars" style="margin-top:8px">${S.universes.filter(u => st.byUni[u.id]).map(u => `<div class="r"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(u.icon)} ${esc(u.name)}</span><div class="bar"><i style="width:${pct(st.byUni[u.id], mx)}%;background:${esc(u.color)}"></i></div><span>${st.byUni[u.id]}</span></div>`).join('') || '<p class="empty">Rien de coché cette semaine. Ce n\'est pas grave : on repart d\'ici.</p>'}</div></section>
+  ${copilotCard(4)}
   <section class="card">
     ${Q('acc', 'Qu\'ai-je accompli cette semaine ?', st.done.length ? `<p class="xs mut">${st.done.slice(0, 8).map(x => esc(x.t.title)).join(' · ')}${st.done.length > 8 ? '…' : ''}</p>` : '')}
     <div class="fld"><label>Quelles sont mes victoires ?</label>${st.wins.map(x => `<p class="sm">🏆 ${esc(x.text)}</p>`).join('')}<form class="row" style="flex-wrap:nowrap" data-form="winQuick"><input id="winIn" placeholder="Ajouter une victoire"><button class="btn sm" type="submit">Ajouter</button></form></div>
@@ -1417,6 +1447,7 @@ function viewSettings() {
   <section class="card"><h3>Rappels</h3>
     <div class="fld"><label for="s_mo">Rappel du matin « Mon cockpit m'attend »</label><input id="s_mo" type="time" data-set="morning" value="${esc(st.morning)}"></div>
     <p class="sm">Notifications : <b>${typeof Notification === 'undefined' ? 'non disponibles ici' : Notification.permission === 'granted' ? 'activées ✓' : Notification.permission === 'denied' ? 'bloquées (à réautoriser dans les réglages du navigateur)' : 'pas encore activées'}</b></p>
+    <div class="fld"><label for="s_ev">Rappel du soir « Clôture ta journée »</label><input id="s_ev" type="time" data-set="evening" value="${esc(st.evening || '21:00')}"></div>
     <div class="fld chk"><label><input type="checkbox" data-chg="notifAtTime" ${st.notifAtTime !== false ? 'checked' : ''}> Me prévenir à l'heure de chaque tâche qui a une heure</label></div>
     <p class="sm mut">Chaque matin à l'heure ci-dessus : le résumé du jour J (tâches, objectifs à échéance, évaluations, relances, tournages…). Une tâche peut aussi avoir son propre « Rappel à ».</p>
     <div class="row"><button class="btn sm" data-act="notifOn">Activer les notifications</button><button class="btn sec sm" data-act="notifTest">Tester</button></div>
@@ -1774,6 +1805,198 @@ async function restoreBackup(id) {
   ask('Revenir à la sauvegarde du ' + fmtLong(data.day).toLowerCase() + ' ?', () => { try { localStorage.setItem('d27.conflict', JSON.stringify(S)); } catch (e) {} S = migrate(data.data); S.updatedAt = Date.now(); Store.save(); applyTheme(); render(); toast('Sauvegarde restaurée ✓'); }, 'Restaurer');
 }
 
+/* ===== Rituels, mode Maintenant et copilote ===== */
+const nowH = () => new Date().getHours();
+const MOODS = ['😣', '😕', '😐', '🙂', '😄'];
+/* --- Rituel du matin --- */
+let RA = null;
+function ritualAm(step, fresh) {
+  const d = today(), dd = day(d);
+  if (fresh || !RA) RA = {step: 0, mode: dd.mode || 'eq', hours: +dd.hours || 6, intention: dd.intention || '', picks: dd.top3.slice(0, 3)};
+  RA.step = step || 0;
+  const dots = `<div class="rdots">${[0, 1, 2, 3].map(i => `<i class="${i <= RA.step ? 'on' : ''}"></i>`).join('')}</div>`;
+  let body = '';
+  if (RA.step === 0) body = `<p class="k">☀️ Rituel du matin · 1/4</p><h3>Comment est ton énergie ce matin ?</h3>
+    <div class="seg" role="group" aria-label="Énergie">${Object.entries(MODES).map(([k, v]) => `<button data-act="raMode" data-m="${k}" class="${RA.mode === k ? 'on' : ''}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div>
+    <div class="sm mut" style="margin:14px 0 6px">Combien de temps as-tu vraiment aujourd'hui ?</div>
+    <div class="chips">${[1, 2, 4, 6, 8, 10].map(h => `<button class="chip ${RA.hours === h ? 'on' : ''}" data-act="raHours" data-h="${h}">${h} h</button>`).join('')}</div>
+    <p class="notice">${esc(MODES[RA.mode][2])}</p>`;
+  else if (RA.step === 1) body = `<p class="k">☀️ Rituel du matin · 2/4</p><h3>Ton intention du jour</h3><p class="sm mut">Un mot ou une phrase qui donne le ton. Elle s'affichera sur ton accueil.</p>
+    <input id="raInt" value="${esc(RA.intention)}" placeholder="Ex. : Avancer sereinement, un pas à la fois" maxlength="90">
+    <div class="chips" style="margin-top:10px">${['Sereine et focus', 'Une chose à la fois', 'Douce avec moi-même', 'J\'ose', 'Finir ce que je commence'].map(x => `<button class="chip" data-act="raIntPick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+  else if (RA.step === 2) {
+    const seen = new Set(), cands = [];
+    const add = (t, why) => { if (!t || seen.has(t.id) || isEv(t) || isDone(t, d)) return; seen.add(t.id); cands.push([t, why]); };
+    RA.picks.forEach(id => add(findT(id), 'déjà choisie'));
+    sortTasks(tasksOn(d)).forEach(t => add(t, t.time ? 'aujourd\'hui à ' + t.time : 'aujourd\'hui'));
+    overdue().slice(0, 4).forEach(t => add(t, 'prévue le ' + fmtDate(t.date)));
+    inbox().slice(0, 6).forEach(t => add(t, 'boîte à tâches'));
+    const sug = copilotPrioHint();
+    body = `<p class="k">☀️ Rituel du matin · 3/4</p><h3>Tes 3 priorités</h3><p class="sm mut">Choisis jusqu'à trois actions qui feront de ta journée une réussite, même si tu ne fais que celles-là.${sug ? ' ' + esc(sug) : ''}</p>
+      ${cands.slice(0, 14).map(([t, why]) => { const i = RA.picks.indexOf(t.id); return `<button class="pick ${i >= 0 ? 'on' : ''}" data-act="raPick" data-id="${t.id}"><span class="pn">${i >= 0 ? i + 1 : ''}</span><span class="grow"><b>${esc(t.title)}</b><span class="xs mut">${esc(why)}${t.uni ? ' · ' + esc(uniLabel(t.uni)) : ''}</span></span></button>`; }).join('') || '<p class="empty">Rien de prévu pour l\'instant. Ajoute ta première priorité ci-dessous.</p>'}
+      <form data-form="raNew" class="row" style="flex-wrap:nowrap;margin-top:8px"><input id="raNewIn" placeholder="Autre priorité…"><button class="btn sec sm" type="submit">Ajouter</button></form>`;
+  } else {
+    const p = plan(d), first = nextFocus([]);
+    body = `<p class="k">☀️ Rituel du matin · 4/4</p><h3>Ta journée est prête ✨</h3>
+      ${RA.intention ? `<p class="motto" style="font-size:24px">« ${esc(RA.intention)} »</p>` : ''}
+      <p class="sm">${esc(MODES[RA.mode][1])} · ${RA.hours} h disponibles · ${RA.picks.length} priorité${RA.picks.length > 1 ? 's' : ''}${p.keep.length ? ' · ' + p.keep.length + ' autre' + (p.keep.length > 1 ? 's' : '') + ' action' + (p.keep.length > 1 ? 's' : '') : ''}</p>
+      ${eventsOn(d).length ? `<p class="sm">📅 ${eventsOn(d).map(e => (e.time ? e.time.replace(':', ' h ') + ' ' : '') + esc(e.title)).join(' · ')}</p>` : ''}
+      ${first ? `<p class="sm mut" style="margin-top:8px">Pour commencer : <b>${esc(first.title)}</b></p>` : ''}`;
+  }
+  const nav = RA.step < 3 ? `<div class="row between" style="margin-top:18px">${RA.step ? '<button class="btn sec" data-act="raPrev">Retour</button>' : '<button class="btn ghost" data-act="close">Plus tard</button>'}<button class="btn" data-act="raNext">Continuer</button></div>`
+    : `<div class="row" style="margin-top:18px"><button class="btn" data-act="raEnd" data-f="1">▶ Commencer maintenant</button><button class="btn sec" data-act="raEnd">Voir ma journée</button></div>`;
+  sheet(dots + body + nav);
+}
+function ritualAmSave() {
+  const dd = day(today()), i = $('#raInt'); if (i) RA.intention = i.value.trim();
+  dd.mode = RA.mode; dd.hours = RA.hours; dd.rest = false; dd.intention = RA.intention; dd.top3 = RA.picks.slice(0, 3);
+}
+/* --- Clôture du soir --- */
+let RP = null;
+function ritualPm(step, fresh) {
+  const d = today(), dd = day(d), tm = addDays(d, 1);
+  if (fresh || !RP) RP = {step: 0, mood: dd.mood || 0, win: '', moves: {}, tomorrow: (day(tm).top3 || [])[0] || ''};
+  RP.step = step || 0;
+  const dots = `<div class="rdots">${[0, 1, 2, 3].map(i => `<i class="${i <= RP.step ? 'on' : ''}"></i>`).join('')}</div>`;
+  const doneT = tasksOn(d).filter(t => isDone(t, d) && !isEv(t)), prio = dd.top3.filter(id => { const t = findT(id); return t && isDone(t, d); }).length;
+  const left = tasksOn(d).filter(t => !isEv(t) && !isRec(t) && !isDone(t, d));
+  let body = '';
+  if (RP.step === 0) body = `<p class="k">🌙 Clôture du soir · 1/4</p><h3>${doneT.length ? 'Regarde tout ce que tu as fait' : 'Ta journée est terminée'}</h3>
+    <div class="kpis" style="margin:10px 0"><div class="kpi"><b>${doneT.length}</b><span>action${doneT.length > 1 ? 's' : ''} accomplie${doneT.length > 1 ? 's' : ''}</span></div><div class="kpi"><b>${prio}/${Math.max(dd.top3.length, 1)}</b><span>priorités</span></div><div class="kpi"><b>${dd.focus || 0} min</b><span>de concentration</span></div></div>
+    ${doneT.length ? `<p class="xs mut">${doneT.slice(0, 8).map(t => '✓ ' + esc(t.title)).join('<br>')}</p>` : `<p class="sm mut">${dd.rest ? 'Journée de repos : mission accomplie.' : 'Certains jours servent à recharger. Ça compte aussi.'}</p>`}
+    <div class="sm" style="margin:14px 0 6px">Comment te sens-tu ce soir ?</div>
+    <div class="chips">${MOODS.map((m, i) => `<button class="chip mood ${RP.mood === i + 1 ? 'on' : ''}" data-act="rpMood" data-v="${i + 1}" aria-label="Humeur ${i + 1} sur 5">${m}</button>`).join('')}</div>`;
+  else if (RP.step === 1) body = `<p class="k">🌙 Clôture du soir · 2/4</p><h3>Et ce qui reste ?</h3>
+    ${left.length ? `<p class="sm mut">Rien ne se reporte tout seul : tu décides, tâche par tâche. Laisser n'est pas échouer.</p>${left.map(t => { const v = RP.moves[t.id] || ''; return `<div class="list-item" style="flex-wrap:wrap"><span class="grow">${esc(t.title)}</span><div class="seg mini">${[['tm', 'Demain'], ['box', 'Boîte'], ['', 'Laisser']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="rpMove" data-id="${t.id}" data-v="${k}">${l}</button>`).join('')}</div></div>`; }).join('')}` : '<p class="sm">Tout ce qui était prévu est réglé. Bravo 👏</p>'}`;
+  else if (RP.step === 2) body = `<p class="k">🌙 Clôture du soir · 3/4</p><h3>Ta victoire du jour</h3><p class="sm mut">Une chose, même toute petite, dont tu es fière aujourd'hui.</p>
+    <input id="rpWin" value="${esc(RP.win)}" placeholder="Ex. : J'ai envoyé le devis que je repoussais" maxlength="120">`;
+  else {
+    const cands = sortTasks(tasksOn(tm).filter(t => !isEv(t))).concat(Object.keys(RP.moves).filter(id => RP.moves[id] === 'tm').map(findT).filter(Boolean)).concat(inbox().slice(0, 5));
+    const seen = new Set(), list = cands.filter(t => t && !seen.has(t.id) && seen.add(t.id));
+    body = `<p class="k">🌙 Clôture du soir · 4/4</p><h3>Demain, ta priorité n°1</h3><p class="sm mut">La décider ce soir, c'est te réveiller avec un cap clair.</p>
+      ${list.slice(0, 10).map(t => `<button class="pick ${RP.tomorrow === t.id ? 'on' : ''}" data-act="rpTm" data-id="${t.id}"><span class="pn">${RP.tomorrow === t.id ? '1' : ''}</span><span class="grow"><b>${esc(t.title)}</b>${t.uni ? `<span class="xs mut">${esc(uniLabel(t.uni))}</span>` : ''}</span></button>`).join('')}
+      <form data-form="rpNew" class="row" style="flex-wrap:nowrap;margin-top:8px"><input id="rpNewIn" placeholder="Une autre priorité pour demain…"><button class="btn sec sm" type="submit">Choisir</button></form>`;
+  }
+  const nav = `<div class="row between" style="margin-top:18px">${RP.step ? '<button class="btn sec" data-act="rpPrev">Retour</button>' : '<button class="btn ghost" data-act="close">Plus tard</button>'}<button class="btn" data-act="${RP.step < 3 ? 'rpNext' : 'rpEnd'}">${RP.step < 3 ? 'Continuer' : 'Bonne nuit 🌙'}</button></div>`;
+  sheet(dots + body + nav);
+}
+function ritualPmEnd() {
+  const d = today(), dd = day(d), tm = addDays(d, 1);
+  Object.entries(RP.moves).forEach(([id, v]) => { const t = findT(id); if (!t || !v) return; t.date = v === 'tm' ? tm : null; });
+  if (RP.win) addWin(RP.win, '', false);
+  if (RP.tomorrow) { const t = findT(RP.tomorrow); if (t && !isRec(t) && t.date !== tm) t.date = tm; const td = day(tm); td.top3 = [RP.tomorrow].concat(td.top3.filter(x => x !== RP.tomorrow)).slice(0, 3); }
+  dd.mood = RP.mood; dd.ritualPm = 1;
+  closeSheet(); saveR(); toast(RP.win ? '🏆 Victoire notée. Repose-toi bien.' : 'Journée clôturée. Repose-toi bien 🌙');
+}
+/* --- Mode Maintenant : une seule chose --- */
+let F = null, fTimer = null, wakeL = null;
+function nextFocus(skip) {
+  const d = today(), dd = day(d), p = plan(d), hm = pad(nowH()) + ':' + pad(new Date().getMinutes());
+  const list = [];
+  dd.top3.map(findT).forEach(t => t && list.push(t));
+  sortTasks(p.keep).filter(t => t.time && t.time <= addMin(hm, 20)).forEach(t => list.splice(0, 0, t));
+  p.keep.forEach(t => list.push(t));
+  return list.find(t => t && !isEv(t) && !isDone(t, d) && !(skip || []).includes(t.id)) || null;
+}
+function focusSave() { try { F ? localStorage.setItem('d27.focus', JSON.stringify(F)) : localStorage.removeItem('d27.focus'); } catch (e) {} }
+function focusOpen(id) {
+  const t = id ? findT(id) : nextFocus(F && F.skip);
+  if (!F || F.id !== (t && t.id)) F = {id: t ? t.id : '', skip: (F && F.skip) || [], min: t ? Math.min(+t.dur || 25, 90) : 25, end: 0, left: 0, started: 0};
+  focusRender();
+}
+function focusLeft() { return F.end ? Math.max(0, Math.round((F.end - Date.now()) / 1000)) : F.left || F.min * 60; }
+function focusRender() {
+  let L = $('#focus'); if (!L) { L = document.createElement('div'); L.id = 'focus'; L.className = 'focus'; L.setAttribute('role', 'dialog'); L.setAttribute('aria-modal', 'true'); document.body.appendChild(L); }
+  document.body.style.overflow = 'hidden';
+  const t = F.id && findT(F.id), dd = day(today());
+  if (!t) { L.innerHTML = `<div class="fx"><p class="k">Maintenant</p><h2 class="ft">Tout ce que tu avais prévu est fait 🎉</h2><p class="tl">Tu peux t'arrêter là, fièrement. Ou piocher dans ta boîte à tâches.</p>
+    ${inbox().slice(0, 4).map(x => `<button class="btn sec" style="width:100%;margin-top:8px" data-act="focusPick" data-id="${x.id}">${esc(x.title)}</button>`).join('')}
+    <button class="btn ghost fq" data-act="focusQuit">Fermer</button></div>`; return; }
+  const s = focusLeft(), run = !!F.end, tot = F.min * 60, prog = Math.min(1, 1 - s / tot), R = 120, C = 2 * Math.PI * R;
+  const isTop = dd.top3.indexOf(t.id);
+  L.innerHTML = `<div class="fx"><div class="row between"><p class="k">Maintenant${isTop >= 0 ? ' · priorité n°' + (isTop + 1) : ''}</p><button class="icon-btn fq2" data-act="focusQuit" aria-label="Quitter le mode Maintenant">×</button></div>
+    <h2 class="ft">${esc(t.title)}</h2>${t.uni ? `<p class="tl">${esc(uniLabel(t.uni))}</p>` : ''}${t.notes ? `<p class="sm" style="opacity:.8">${esc(t.notes)}</p>` : ''}
+    <div class="ring"><svg viewBox="0 0 280 280" aria-hidden="true"><circle cx="140" cy="140" r="${R}" class="rb"/><circle cx="140" cy="140" r="${R}" class="rf" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - prog)}"/></svg>
+      <div class="rt"><b id="fClock">${Math.floor(s / 60)}:${pad(s % 60)}</b><span>${run ? 'concentration' : s === 0 ? 'temps écoulé' : 'prête ?'}</span></div></div>
+    ${!run && s === tot ? `<div class="chips" style="justify-content:center">${[10, 15, 25, 45, 60].map(m => `<button class="chip ${F.min === m ? 'on' : ''}" data-act="focusMin" data-m="${m}">${m} min</button>`).join('')}</div>` : ''}
+    <div class="row" style="justify-content:center;margin-top:14px">${s === 0 ? '<button class="btn sec" data-act="focusMore">+10 min</button>' : `<button class="btn sec" data-act="focusPlay">${run ? '⏸ Pause' : s < tot ? '▶ Reprendre' : '▶ Lancer'}</button>`}<button class="btn fdone" data-act="focusDone">✓ C'est fait</button></div>
+    <button class="btn ghost fq" data-act="focusSkip">Pas maintenant, autre chose</button>
+    <form data-form="focusIdea" class="fidea"><input id="fIdea" placeholder="Une idée surgit ? Gare-la ici sans perdre le fil" aria-label="Garer une idée"><button class="btn sec sm" type="submit">💡</button></form></div>`;
+}
+function focusTick() {
+  if (!F || !F.end) return;
+  const s = focusLeft(), el = $('#fClock');
+  if (s <= 0) { focusStop(true); notify('⏱ Temps écoulé', (findT(F.id) || {}).title || 'Mode Maintenant'); focusRender(); return; }
+  if (el) { el.textContent = Math.floor(s / 60) + ':' + pad(s % 60); const rf = document.querySelector('#focus .rf'); if (rf) { const C = 2 * Math.PI * 120; rf.style.strokeDashoffset = C * (s / (F.min * 60)); } }
+}
+function focusStop(ended) {
+  if (F && F.end) { const used = Math.round((F.min * 60 - focusLeft()) / 60) - (F.counted || 0); if (used > 0) { const dd = day(today()); dd.focus = (dd.focus || 0) + used; F.counted = (F.counted || 0) + used; Store.save(); } F.left = ended ? 0 : focusLeft(); F.end = 0; }
+  clearInterval(fTimer); fTimer = null; if (wakeL) { try { wakeL.release(); } catch (e) {} wakeL = null; }
+  focusSave();
+}
+function focusStart() {
+  F.end = Date.now() + focusLeft() * 1000; focusSave();
+  clearInterval(fTimer); fTimer = setInterval(focusTick, 1000);
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').then(l => wakeL = l).catch(() => {}); } catch (e) {}
+}
+function focusClose() { focusStop(); const L = $('#focus'); if (L) L.remove(); document.body.style.overflow = ''; render(); }
+function focusResume() { try { const f = JSON.parse(localStorage.getItem('d27.focus') || 'null'); if (f && f.id && findT(f.id) && !isDone(findT(f.id), today())) { F = f; if (F.end && F.end < Date.now()) { F.left = 0; F.end = 0; } if (F.end) { focusRender(); focusStart(); } } } catch (e) {} }
+/* --- Copilote proactif (calculé sur l'appareil, rien n'est envoyé) --- */
+function doneStamps(days) {
+  const from = Date.now() - days * 864e5, L = [];
+  S.tasks.forEach(t => { if (isRec(t)) Object.values(t.doneDates || {}).forEach(ts => ts > from && L.push([ts, t])); else if (t.done && t.doneAt > from) L.push([t.doneAt, t]); });
+  return L;
+}
+function bestWindow() {
+  const L = doneStamps(30); if (L.length < 12) return null;
+  const h = Array(24).fill(0); L.forEach(([ts]) => h[new Date(ts).getHours()]++);
+  let best = 6, bv = -1; for (let i = 6; i <= 20; i++) { const v = h[i] + h[i + 1] + h[i + 2]; if (v > bv) { bv = v; best = i; } }
+  return bv / L.length >= .35 ? [best, best + 3] : null;
+}
+function copilotPrioHint() { const w = bestWindow(); return w ? `Astuce : c'est entre ${w[0]} h et ${w[1]} h que tu avances le plus, place ta priorité n°1 dans ce créneau.` : ''; }
+function copilotInsights() {
+  const d = today(), out = [], L = doneStamps(14), lastBy = {};
+  L.forEach(([ts, t]) => { if (t.uni && (!lastBy[t.uni] || ts > lastBy[t.uni])) lastBy[t.uni] = ts; });
+  // Rituels
+  const dd = day(d), h = nowH();
+  // Objectif en danger
+  S.goals.filter(g => g.deadline && g.deadline >= d && g.deadline <= addDays(d, 21) && goalProgress(g) < 60).sort((a, b) => a.deadline < b.deadline ? -1 : 1).slice(0, 1).forEach(g => {
+    const n = Math.round((parse(g.deadline) - parse(d)) / 864e5), s = (g.steps || []).find(x => !x.done && !S.tasks.some(t => t.step === x.id && !t.done));
+    out.push({k: 'g' + g.id, ic: '🎯', w: 9, text: `« ${g.title} » arrive à échéance dans ${n} jour${n > 1 ? 's' : ''} (${goalProgress(g)} %).${s ? ' Prochaine étape : ' + s.t + '.' : ''}`, btn: s ? ['Planifier aujourd\'hui', `data-act="takeSugg" data-k="step" data-id="${g.id}|${s.id}"`] : ['Voir', `data-act="go" data-to="objectifs"`]});
+  });
+  // Domaine perso délaissé
+  const persoU = S.universes.filter(u => !isPro(u.id) && S.tasks.some(t => t.uni === u.id));
+  const negl = persoU.filter(u => !lastBy[u.id]).slice(0, 1);
+  negl.forEach(u => out.push({k: 'n' + u.id, ic: u.icon, w: 6, text: `${u.name} n'a pas eu de place depuis deux semaines. Juste 15 minutes aujourd'hui pour toi ?`, btn: ['Ajouter 15 min', `data-act="cpAdd" data-uni="${u.id}"`]}));
+  // Repos
+  let streak = 0; for (let i = 1; i <= 21; i++) { const x = addDays(d, -i), y = S.days[x]; if (y && y.rest) break; if (doneCountOn(x) > 0) streak++; else break; }
+  if (streak >= 10 && !dd.rest) out.push({k: 'rest', ic: '🌿', w: 7, text: `Tu avances sans pause depuis ${streak} jours. Le repos fait partie de la discipline : prévois une vraie journée off cette semaine.`, btn: ['C\'est aujourd\'hui', `data-act="cpRest"`]});
+  // Élan
+  let run = 0; for (let i = 1; i <= 30; i++) { const x = addDays(d, -i), y = S.days[x]; if (y && (y.rest || y.top3.some(id => { const t = findT(id); return t && isDone(t, x); }))) run++; else break; }
+  if (run >= 3) out.push({k: 'run', ic: '🔥', w: 4, text: `${run} jours d'affilée où tu as tenu au moins une priorité (ou pris ton repos). Belle constance.`});
+  // Boîte à tâches qui gonfle
+  const ib = inbox().length; if (ib >= 8) out.push({k: 'inbox', ic: '📥', w: 5, text: `${ib} tâches attendent dans ta boîte. Cinq minutes pour en dater trois, et ta tête sera plus légère.`, btn: ['Trier', `data-act="go" data-to="planning"`]});
+  // Surcharge
+  const p = plan(d); if (p.aside.length >= 3 && !dd.rest) out.push({k: 'over', ic: '⚖️', w: 3, text: `Ta journée dépasse ton temps disponible : ${p.aside.length} tâches ont été mises de côté. C'est volontaire, pas un retard.`});
+  // Meilleur moment
+  const bw = bestWindow(); if (bw && !dd.ritualAm) out.push({k: 'best', ic: '⏰', w: 2, text: `C'est entre ${bw[0]} h et ${bw[1]} h que tu avances le plus. Protège ce créneau pour ta priorité n°1.`});
+  // Relances
+  const rel = S.crm.filter(c => c.next && c.next < d && c.status !== 'perdu').length; if (rel >= 2) out.push({k: 'crm', ic: '📞', w: 5, text: `${rel} relances clients sont en attente depuis plusieurs jours. Une seule aujourd'hui suffit à relancer la machine.`});
+  const hide = dd.cpHide || [];
+  return out.filter(x => !hide.includes(x.k)).sort((a, b) => b.w - a.w);
+}
+function copilotCard(max) {
+  const L = copilotInsights().slice(0, max || 2); if (!L.length) return '';
+  return `<section class="card cop"><h3>✦ Ton copilote</h3>${L.map(x => `<div class="ci"><span class="cic">${esc(x.ic)}</span><div class="grow"><p class="sm">${esc(x.text)}</p>${x.btn ? `<button class="btn sec sm" ${x.btn[1]}>${esc(x.btn[0])}</button>` : ''}</div><button class="icon-btn" data-act="cpHide" data-k="${esc(x.k)}" aria-label="Masquer cette suggestion">×</button></div>`).join('')}</section>`;
+}
+function ritualBanner() {
+  const d = today(), dd = day(d), h = nowH();
+  if (dd.rest) return '';
+  if (!dd.ritualAm && h >= 4 && h < 13) return `<button class="ritual" data-act="ritualAm"><span>☀️</span><span class="grow"><b>Commencer ma journée</b><small>Énergie, intention, 3 priorités · 2 min</small></span><span>›</span></button>`;
+  if (!dd.ritualPm && h >= 18) return `<button class="ritual pm" data-act="ritualPm"><span>🌙</span><span class="grow"><b>Clôturer ma journée</b><small>Bilan, ce qui reste, victoire, cap de demain · 2 min</small></span><span>›</span></button>`;
+  return '';
+}
+
 /* ---------- Actions ---------- */
 const findT = id => S.tasks.find(t => t.id === id);
 const saveR = () => { Store.save(); render(); };
@@ -1815,6 +2038,33 @@ function addShop(lines) { lines.map(x => x.trim()).filter(Boolean).forEach(t => 
 
 const ACT = {
   close: () => closeSheet(),
+  ritualAm: () => ritualAm(0, true),
+  raMode: el => { RA.mode = el.dataset.m; ritualAm(RA.step); },
+  raHours: el => { RA.hours = +el.dataset.h; ritualAm(RA.step); },
+  raIntPick: el => { const i = $('#raInt'); if (i) i.value = el.dataset.v; RA.intention = el.dataset.v; },
+  raPick: el => { const id = el.dataset.id, i = RA.picks.indexOf(id); if (i >= 0) RA.picks.splice(i, 1); else if (RA.picks.length < 3) RA.picks.push(id); else return toast('Trois priorités maximum. Retire-en une d\'abord.'); ritualAm(2); },
+  raNext: () => { if (RA.step === 1) { const i = $('#raInt'); RA.intention = i ? i.value.trim() : RA.intention; } if (RA.step === 2) { ritualAmSave(); Store.save(); } ritualAm(RA.step + 1); },
+  raPrev: () => { if (RA.step === 1) { const i = $('#raInt'); RA.intention = i ? i.value.trim() : RA.intention; } ritualAm(RA.step - 1); },
+  raEnd: el => { ritualAmSave(); day(today()).ritualAm = 1; closeSheet(); saveR(); toast('Belle journée à toi ✨'); if (el.dataset.f) focusOpen(); },
+  ritualPm: () => ritualPm(0, true),
+  rpMood: el => { RP.mood = +el.dataset.v; ritualPm(0); },
+  rpMove: el => { RP.moves[el.dataset.id] = el.dataset.v; ritualPm(1); },
+  rpTm: el => { RP.tomorrow = RP.tomorrow === el.dataset.id ? '' : el.dataset.id; ritualPm(3); },
+  rpNext: () => { if (RP.step === 2) { const i = $('#rpWin'); RP.win = i ? i.value.trim() : ''; } ritualPm(RP.step + 1); },
+  rpPrev: () => { if (RP.step === 2) { const i = $('#rpWin'); RP.win = i ? i.value.trim() : ''; } ritualPm(RP.step - 1); },
+  rpEnd: () => ritualPmEnd(),
+  focus: () => focusOpen(),
+  focusPick: el => { F = null; const t = findT(el.dataset.id); if (t) t.date = today(); Store.save(); focusOpen(el.dataset.id); },
+  focusMin: el => { F.min = +el.dataset.m; F.left = 0; focusRender(); },
+  focusPlay: () => { if (F.end) focusStop(); else focusStart(); focusRender(); },
+  focusMore: () => { F.min += 10; F.left = 600; F.counted = F.counted || 0; focusStart(); focusRender(); },
+  focusDone: () => { const t = findT(F.id); focusStop(); if (t) { setDone(t, today(), true); const dd = day(today()); if (dd.top3.length === 3 && dd.top3.every(id => { const x = findT(id); return x && isDone(x, today()); }) && !dd.won) { dd.won = 1; addWin('Mes 3 priorités du jour accomplies', '', true); } else toast('Bravo ✓ Au suivant, à ton rythme.'); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} Store.save(); } const skip = F.skip; F = {skip}; focusOpen(); },
+  focusSkip: () => { focusStop(); const skip = (F.skip || []).concat(F.id); F = {skip}; focusOpen(); },
+  focusQuit: () => { focusStop(); F = null; focusSave(); focusClose(); },
+  cpHide: el => { const dd = day(today()); dd.cpHide = (dd.cpHide || []).concat(el.dataset.k); saveR(); },
+  cpAdd: el => { newTask({title: 'Un moment pour ' + ((uni(el.dataset.uni) || {}).name || 'moi'), uni: el.dataset.uni, date: today(), dur: 15}); saveR(); toast('15 minutes pour toi, ajoutées à ta journée ✓'); },
+  cpRest: () => { const dd = day(today()); dd.rest = true; saveR(); toast('Journée de repos. Elle compte comme une réussite 🌿'); },
+  go: el => { location.hash = el.dataset.to; },
   supaSync: () => { Supa.pull(false); toast('Synchronisation…'); },
   supaOut: () => ask('Te déconnecter ? Tes données restent sur cet appareil.', async () => { await Supa.client.auth.signOut(); Supa.user = null; Supa.state = 'out'; Supa.setMeta({uid: '', at: 0}); refreshAccount(); toast('Déconnectée'); }, 'Me déconnecter'),
   supaBackups: () => openBackups(),
@@ -1936,6 +2186,9 @@ const CHG = {
   importFile: el => { const f = el.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importData(r.result); r.readAsText(f); }
 };
 const FORMS = {
+  focusIdea: f => { const i = f.querySelector('#fIdea'), v = i.value.trim(); if (!v) return; S.ideas.unshift({id: uid(), title: v, desc: '', status: 'etudier', created: Date.now(), uni: ''}); Store.save(); i.value = ''; toast('Idée garée 💡 On continue.'); },
+  raNew: f => { const v = f.querySelector('#raNewIn').value.trim(); if (!v) return; const t = newTask({title: v, uni: guessUni ? guessUni(v) : '', date: today()}); if (RA.picks.length < 3) RA.picks.push(t.id); Store.save(); ritualAm(2); },
+  rpNew: f => { const v = f.querySelector('#rpNewIn').value.trim(); if (!v) return; const t = newTask({title: v, uni: guessUni ? guessUni(v) : '', date: addDays(today(), 1)}); RP.tomorrow = t.id; Store.save(); ritualPm(3); },
   supaLogin: async f => { const email = f.querySelector('#supaEmail').value.trim(); if (!email) return; const b = f.querySelector('button'); b.disabled = true; const {error} = await Supa.client.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname}}); b.disabled = false; if (error) return toast(/rate|limit|seconds/i.test(error.message) ? 'Patiente une minute avant de redemander un lien.' : 'Envoi impossible : ' + error.message); try { localStorage.setItem('d27.email', email); } catch (e) {} toast('Lien envoyé à ' + email + ' ✉️ Ouvre-le sur cet appareil.'); },
   supaCode: async f => { const token = f.querySelector('#supaCode').value.replace(/\s/g, ''); let email = ''; try { email = localStorage.getItem('d27.email') || ''; } catch (e) {} if (!email) email = (document.querySelector('#supaEmail') || {}).value || ''; if (!email || !token) return toast('Entre d\'abord ton e-mail et demande un code.'); const {error} = await Supa.client.auth.verifyOtp({email, token, type: 'email'}); toast(error ? 'Code invalide ou expiré.' : 'Connectée ✓'); },
   supaCfg: f => { const url = f.querySelector('#supaUrl').value.trim(), key = f.querySelector('#supaKey').value.trim(); try { if (url && key) localStorage.setItem('d27.supa', JSON.stringify({url, key})); else localStorage.removeItem('d27.supa'); } catch (e) {} toast('Configuration enregistrée. L\'appli redémarre.'); setTimeout(() => location.reload(), 900); },
@@ -2048,6 +2301,7 @@ function checkReminders() {
     if (due.length || dl.length) fire('jourJ', 'Aujourd\'hui : ' + (due.length ? due.length + ' tâche' + (due.length > 1 ? 's' : '') : '') + (due.length && dl.length ? ' et ' : '') + (dl.length ? dl.length + ' échéance' + (dl.length > 1 ? 's' : '') : ''), dl.concat(due.map(t => (t.time ? t.time + ' ' : '• ') + t.title)).slice(0, 6).join('\n'));
     else if (hm < '12:00') fire('matin', 'Ton cockpit du jour t\'attend', 'Choisis ton énergie et tes 3 priorités.');
   }
+  if (hm >= (st.evening || '21:00') && !day(d).ritualPm && !day(d).rest) fire('soir', '🌙 Clôture ta journée', 'Deux minutes : ta victoire du jour et ton cap pour demain.');
   if (dow(d) === +st.reviewDay && hm >= '18:00' && !(S.reviews[monday(d)] || {}).done) fire('bilan', 'Ton rendez-vous du dimanche', 'Dix minutes pour toi et ta semaine.');
   markNotified(n);
   pushAgenda();
@@ -2112,7 +2366,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S)
   onRoute();
   setInterval(checkReminders, 30000); setTimeout(checkReminders, 3000);
   let lastDay = today(); setInterval(() => { if (today() !== lastDay) { lastDay = today(); render(); } }, 60000);
-  Cloud.init(); Supa.init();
+  Cloud.init(); Supa.init(); focusResume();
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
   if (navigator.storage && navigator.storage.persist) { try { navigator.storage.persist().catch(() => {}); } catch (e) {} }
 })();
