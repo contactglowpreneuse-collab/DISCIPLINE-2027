@@ -276,7 +276,7 @@ a.btn{text-decoration:none}
 .dday{flex:none;width:46px;text-align:center;border-radius:12px;background:var(--soft);padding:4px 0;font-size:11px;text-transform:uppercase;color:var(--mut)}.dday b{display:block;font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--ink);line-height:1}
 :root.desk .tiles{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 :root.desk .kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
-:root.desk #main:not(.home) > *:not(.wboard):not(.dash2):not(.row){max-width:1040px}
+:root.desk #main:not(.home) > *:not(.wboard):not(.dash2):not(.row):not(.ag){max-width:1040px}
 :root.desk .sheet-bg{align-items:center}:root.desk .sheet{border-radius:30px;max-width:620px;max-height:86vh}
 }
 .dring{position:relative;aspect-ratio:1}.dring svg{width:100%;height:100%;transform:rotate(-90deg)}.rb2{fill:none;stroke:var(--line);stroke-width:7}.rf2{fill:none;stroke:var(--acc);stroke-width:7;stroke-linecap:round}
@@ -309,6 +309,36 @@ a.btn{text-decoration:none}
 .dic{font-size:26px;width:46px;height:46px;flex:none;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--gold,#c9a45c) 18%,var(--card))}
 .dream .bar{margin-top:10px}.dream .bar i{background:linear-gradient(90deg,var(--acc),var(--gold,#c9a45c))}
 .dwon{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--ok);color:#fff}.dream.won{opacity:.85}
+
+/* Agenda grille */
+.pvt{display:inline-grid;margin:2px 0 12px}
+.ag{margin:0 0 20px}
+.ag-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:24px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+.ag-in{min-width:calc(52px + var(--n) * 104px);display:grid}
+.ag-hd,.ag-all{display:grid;grid-template-columns:52px repeat(var(--n),minmax(0,1fr))}
+.ag-hd{position:sticky;top:0;z-index:3;background:var(--card);border-bottom:1px solid var(--line)}
+.ag-corner{position:sticky;left:0;z-index:2;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:10px}
+.ag-day{display:grid;justify-items:center;padding:10px 0 8px}.ag-day span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}.ag-day b{font-family:'Cormorant Garamond',serif;font-size:24px;line-height:1.1;width:38px;height:38px;display:grid;place-items:center;border-radius:50%}
+.ag-day.today b{background:var(--acc);color:#fff}.ag-day.on:not(.today) b{background:var(--soft)}
+.ag-all{border-bottom:1px solid var(--line);min-height:34px}.ag-allc{display:flex;flex-direction:column;gap:3px;padding:4px 3px;border-left:1px solid var(--line)}
+.ag-chip{font-size:11.5px;text-align:left;padding:3px 7px;border-radius:8px;background:color-mix(in srgb,var(--u) 18%,var(--card));border-left:3px solid var(--u);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ag-chip.done{opacity:.5;text-decoration:line-through}.ag-chip.ev{border-left-color:var(--gold,#c9a45c)}
+.ag-more{font-size:11px;color:var(--mut)}
+.ag-body{display:grid;grid-template-columns:52px repeat(var(--n),minmax(0,1fr));position:relative}
+.ag-hours{position:sticky;left:0;z-index:2;background:var(--card);border-right:1px solid var(--line)}.ag-hours span{position:absolute;right:8px;transform:translateY(-50%);font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums}.ag-hours span:first-child{transform:none}
+.ag-col{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(180deg,transparent 0,transparent calc(var(--ph) - 1px),var(--line) calc(var(--ph) - 1px),var(--line) var(--ph))}
+.ag-col.today{background-color:color-mix(in srgb,var(--acc) 4%,transparent)}.ag-col.past{opacity:.82}
+.ag-slot{position:absolute;left:0;right:0;height:var(--ph);border-radius:6px}.ag-slot:hover{background:color-mix(in srgb,var(--acc) 7%,transparent)}
+.ag-now{position:absolute;left:-1px;right:0;height:2px;background:#e5484d;z-index:2;pointer-events:none}.ag-now::before{content:'';position:absolute;left:-4px;top:-4px;width:10px;height:10px;border-radius:50%;background:#e5484d}
+.ag-ev{position:absolute;z-index:1;display:flex;gap:4px;align-items:flex-start;padding:5px 6px;border-radius:12px;background:color-mix(in srgb,var(--u) 22%,var(--card));border-left:3px solid var(--u);overflow:hidden;touch-action:none;cursor:grab;box-shadow:0 4px 12px -8px #0006}
+.ag-ev.ev{background:color-mix(in srgb,var(--gold,#c9a45c) 24%,var(--card));border-left-color:var(--gold,#c9a45c)}
+.ag-ev.done{opacity:.5}.ag-ev.done b{text-decoration:line-through}
+.ag-ev.drag{z-index:5;cursor:grabbing;box-shadow:0 14px 30px -10px #0008;opacity:.92}
+.ag-tk{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--u);font-size:10px;display:grid;place-items:center;margin-top:1px;background:var(--card)}
+.ag-ev.ev .ag-tk{border:0;background:none;font-size:12px}
+.ag-tt{text-align:left;min-width:0;flex:1;line-height:1.2;color:var(--ink)}.ag-tt b{display:block;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis}.ag-tt small{display:block;font-size:10.5px;color:var(--mut)}
+.ag-ev.xs1 small{display:none}.ag-ev.xs1 b{white-space:nowrap}
+:root.dk .ag-tt{color:var(--ink)}
+@media (min-width:1100px){.ag-in{min-width:0}.ag-scroll{max-height:none}}
 </style>
 </head>
 <body>
@@ -884,8 +914,11 @@ function viewPlanning() {
   <section class="card"><div class="row between"><h3>Ma boîte à tâches</h3><button class="btn sec sm" data-act="newTask" data-d="">+ Ajouter</button></div><p class="xs mut">Les tâches sans date. Pioche dedans quand tu as de l'énergie.</p>
     ${ib.length ? ib.map(t => taskRow(t, today(), `<button class="btn sec sm" data-act="resched" data-id="${t.id}" data-to="sel">Le ${esc(fmtDate(selDay))}</button>`)).join('') : '<p class="empty">Vide. Tout a sa place.</p>'}</section>
   <details class="card"><summary>Mes routines et tâches récurrentes (${rec.length})</summary>${rec.map(t => taskRow(t, selDay)).join('') || '<p class="empty">Aucune pour l\'instant.</p>'}</details>`;
-  if (isDesk()) return P1 + weekBoard(days, t0) + `<div class="dash2"><div>${P3}</div><div>${P4}</div></div>`;
-  return P1 + P2 + P3 + P4;
+  const pv = S.settings.planView || 'grille';
+  const TG = `<div class="seg mini pvt" role="group" aria-label="Affichage"><button class="${pv === 'grille' ? 'on' : ''}" data-act="planView" data-v="grille">🗓 Semaine</button><button class="${pv !== 'grille' ? 'on' : ''}" data-act="planView" data-v="liste">☰ Jours</button></div>`;
+  if (pv === 'grille') return P1 + TG + agendaGrid(days, t0) + (isDesk() ? `<div class="dash2"><div>${P3}</div><div>${P4}</div></div>` : P3 + P4);
+  if (isDesk()) return P1 + TG + weekBoard(days, t0) + `<div class="dash2"><div>${P3}</div><div>${P4}</div></div>`;
+  return P1 + TG + P2 + P3 + P4;
 }
 
 /* --- Objectifs (GPS) --- */
@@ -2345,6 +2378,65 @@ function answerQ(it) {
   return `🗓 <b>${it.what === 'week' ? 'Tes 7 prochains jours' : 'Ton programme ' + esc(it.lbl === "aujourd'hui" ? "d'aujourd'hui" : it.lbl === 'demain' ? 'de demain' : 'de ' + it.lbl)}</b>${lines || '<p class="sm">Rien de prévu. De la place pour toi 🌿</p>'}`;
 }
 
+/* ===== Agenda : grille horaire de la semaine ===== */
+const AG = {from: 7, to: 23, ph: 52};
+const toMin = hm => { const [h, m] = String(hm || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+const fromMin = x => pad(Math.floor(x / 60)) + ':' + pad(x % 60);
+function agendaGrid(days, t0) {
+  const {from, to, ph} = AG, H = (to - from) * ph;
+  const items = days.map(d => sortTasks(tasksOn(d)).filter(t => t.time));
+  let lo = from, hi = to; items.flat().forEach(t => { const s = toMin(t.time) / 60; lo = Math.min(lo, Math.floor(s)); hi = Math.max(hi, Math.min(24, Math.ceil(s + (+t.dur || 30) / 60))); });
+  AG.lo = lo; const HH = (hi - lo) * ph;
+  const now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
+  const allDay = days.map(d => tasksOn(d).filter(t => !t.time));
+  return `<div class="ag" style="--ph:${ph}px">
+    <div class="ag-scroll"><div class="ag-in" style="--n:${days.length}">
+      <div class="ag-hd"><div class="ag-corner"></div>${days.map(d => `<button class="ag-day ${d === t0 ? 'today' : ''} ${d === selDay ? 'on' : ''}" data-act="selDay" data-d="${d}"><span>${DAYS[dow(d)].slice(0, 3)}</span><b>${parse(d).getDate()}</b></button>`).join('')}</div>
+      <div class="ag-all"><div class="ag-corner xs mut">Journée</div>${allDay.map((L, i) => `<div class="ag-allc" data-d="${days[i]}">${L.slice(0, 4).map(t => `<button class="ag-chip ${isDone(t, days[i]) ? 'done' : ''} ${isEv(t) ? 'ev' : ''}" style="--u:${esc(uniColor(t.uni))}" data-act="edit" data-c="tasks" data-id="${t.id}">${esc(t.title)}</button>`).join('')}${L.length > 4 ? `<button class="ag-more" data-act="selDay" data-d="${days[i]}">+${L.length - 4}</button>` : ''}</div>`).join('')}</div>
+      <div class="ag-body" style="height:${HH}px">
+        <div class="ag-hours">${[...Array(hi - lo)].map((_, i) => `<span style="top:${i * ph}px">${pad(lo + i)} h</span>`).join('')}</div>
+        ${days.map((d, i) => {
+          const L = items[i].map(t => ({t, s: toMin(t.time), e: toMin(t.time) + Math.max(20, +t.dur || 30)}));
+          L.forEach((a, k) => { a.col = 0; while (L.slice(0, k).some(b => b.col === a.col && b.e > a.s && b.s < a.e)) a.col++; });
+          L.forEach(a => { a.cols = 1 + Math.max(...L.filter(b => b.e > a.s && b.s < a.e).map(b => b.col)); });
+          return `<div class="ag-col ${d === t0 ? 'today' : ''} ${d < t0 ? 'past' : ''}" data-d="${d}">
+            ${[...Array(hi - lo)].map((_, h) => `<button class="ag-slot" style="top:${h * ph}px" data-act="agNew" data-d="${d}" data-h="${pad(lo + h)}:00" aria-label="Ajouter le ${esc(fmtLong(d))} à ${lo + h} h"></button>`).join('')}
+            ${d === t0 && nm >= lo * 60 && nm <= hi * 60 ? `<i class="ag-now" style="top:${(nm - lo * 60) / 60 * ph}px"></i>` : ''}
+            ${L.map(a => { const t = a.t, dn = isDone(t, d), top = (a.s - lo * 60) / 60 * ph, h = Math.max(22, (a.e - a.s) / 60 * ph - 3);
+              return `<div class="ag-ev ${dn ? 'done' : ''} ${isEv(t) ? 'ev' : ''} ${h < 40 ? 'xs1' : ''}" style="--u:${esc(uniColor(t.uni))};top:${top}px;height:${h}px;left:calc(${a.col / a.cols * 100}% + 2px);width:calc(${100 / a.cols}% - 4px)" data-id="${t.id}" data-d="${d}" data-drag="${isRec(t) ? '' : '1'}">
+                <button class="ag-tk" data-act="tick" data-id="${t.id}" data-d="${d}" aria-label="${dn ? 'Marquer non faite' : 'Marquer faite'} : ${esc(t.title)}">${isEv(t) ? '📅' : dn ? '✓' : ''}</button>
+                <button class="ag-tt" data-act="edit" data-c="tasks" data-id="${t.id}"><b>${esc(t.title)}</b><small>${esc(t.time.replace(':', ' h '))}${t.dur ? ' · ' + (+t.dur >= 60 ? (Math.round(t.dur / 6) / 10 + ' h').replace('.', ',') : t.dur + ' min') : ''}${isRec(t) ? ' · ↻' : ''}</small></button></div>`; }).join('')}
+          </div>`; }).join('')}
+      </div></div></div>
+    <p class="xs mut" style="margin-top:8px">Touche un créneau vide pour ajouter, glisse un bloc pour le déplacer (les routines se modifient en les ouvrant).</p></div>`;
+}
+/* Glisser-déposer d'un bloc (souris et doigt) */
+let agDrag = null;
+document.addEventListener('pointerdown', e => {
+  const ev = e.target.closest('.ag-ev[data-drag="1"]'); if (!ev || e.target.closest('.ag-tk')) return;
+  agDrag = {el: ev, id: ev.dataset.id, x0: e.clientX, y0: e.clientY, moved: false, pid: e.pointerId, top0: parseFloat(ev.style.top)};
+});
+document.addEventListener('pointermove', e => {
+  if (!agDrag) return;
+  const dx = e.clientX - agDrag.x0, dy = e.clientY - agDrag.y0;
+  if (!agDrag.moved && Math.hypot(dx, dy) < 8) return;
+  if (!agDrag.moved) { agDrag.moved = true; agDrag.el.classList.add('drag'); try { agDrag.el.setPointerCapture(agDrag.pid); } catch (x) {} }
+  e.preventDefault();
+  agDrag.el.style.transform = `translate(${dx}px,${dy}px)`;
+}, {passive: false});
+document.addEventListener('pointerup', e => {
+  const g = agDrag; agDrag = null; if (!g || !g.moved) return;
+  g.el.style.transform = ''; g.el.classList.remove('drag');
+  const t = findT(g.id); if (!t) return;
+  const cols = [...document.querySelectorAll('.ag-col')], col = cols.find(c => { const r = c.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right; });
+  const newTop = g.top0 + (e.clientY - g.y0), m = Math.max(0, Math.min(23 * 60 + 45, Math.round(((AG.lo || AG.from) * 60 + newTop / AG.ph * 60) / 15) * 15));
+  if (col) t.date = col.dataset.d;
+  t.time = fromMin(m); if (t.rem) t.rem = t.time;
+  agJustDragged = Date.now(); saveR(); toast('Déplacé au ' + fmtDate(t.date) + ' à ' + t.time.replace(':', ' h '));
+});
+let agJustDragged = 0;
+document.addEventListener('click', e => { if (Date.now() - agJustDragged < 350 && e.target.closest('.ag-ev')) { e.stopPropagation(); e.preventDefault(); } }, true);
+
 /* ---------- Actions ---------- */
 const findT = id => S.tasks.find(t => t.id === id);
 const saveR = () => { Store.save(); render(); };
@@ -2386,6 +2478,8 @@ function addShop(lines) { lines.map(x => x.trim()).filter(Boolean).forEach(t => 
 
 const ACT = {
   close: () => closeSheet(),
+  planView: el => { S.settings.planView = el.dataset.v; saveR(); },
+  agNew: el => openForm('tasks', null, {date: el.dataset.d, time: el.dataset.h, dur: 60, uni: '', recur: {t: 'none', days: []}, doneDates: {}}),
   dreamDone: el => { const x = S.dreams.find(d => d.id === el.dataset.id); if (!x) return; x.done = Date.now(); addWin('Rêve réalisé : ' + x.title, '', true); saveR(); },
   ritualAm: () => ritualAm(0, true),
   raMode: el => { RA.mode = el.dataset.m; ritualAm(RA.step); },
