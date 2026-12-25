@@ -1842,12 +1842,13 @@ const Supa = {
     const c = this.cfg(); if (!c || this.inClaude()) { this.state = 'off'; return; }
     try {
       if (!window.supabase) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'supabase.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
-      this.client = window.supabase.createClient(c.url, c.key, {auth: {flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'd27-auth'}});
+      this.client = window.supabase.createClient(c.url, c.key, {auth: {flowType: 'implicit', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'd27-auth'}});
       this.client.auth.onAuthStateChange((ev, session) => {
         const was = this.user && this.user.id; this.user = session ? session.user : null; this.state = this.user ? 'ok' : 'out';
         if (this.user && this.user.id !== was) { this.cleanUrl(); this.pull(true); }
         refreshAccount();
       });
+      const ue = this.urlError(); if (ue) { this.err = /expired|invalid/i.test(ue) ? 'Ce lien a expiré ou a déjà servi. Demande un nouveau code ci-dessous.' : ue; this.cleanUrl(); setTimeout(() => { toast(this.err); location.hash = '#reglages'; }, 600); }
       const {data} = await this.client.auth.getSession();
       this.user = data && data.session ? data.session.user : null; this.state = this.user ? 'ok' : 'out';
       if (this.user) { this.cleanUrl(); this.pull(true); }
@@ -1857,7 +1858,8 @@ const Supa = {
       addEventListener('online', () => this.push());
     } catch (e) { this.state = 'error'; this.err = 'Service de synchronisation injoignable.'; refreshAccount(); }
   },
-  cleanUrl() { if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname + (location.hash || '#accueil')); },
+  cleanUrl() { const h = location.hash || ''; if (/[?&](code|error)=/.test(location.search) || /access_token=|error=|error_description=/.test(h)) history.replaceState(null, '', location.pathname + (/^#[a-z-]+$/.test(h) ? h : '#accueil')); },
+  urlError() { const q = new URLSearchParams((location.hash || '').replace(/^#/, '') + '&' + location.search.replace(/^\?/, '')); const e = q.get('error_description') || q.get('error'); return e ? decodeURIComponent(e.replace(/\+/g, ' ')) : ''; },
   async remote() { const {data, error} = await this.client.from('app_state').select('data,updated_at').eq('user_id', this.user.id).maybeSingle(); if (error) throw error; return data; },
   adopt(r) { S = migrate(r.data); S.updatedAt = +r.updated_at; Store.writeLocal(); this.setMeta({at: +r.updated_at}); applyTheme(); render(); },
   async pull(first) {
@@ -1865,10 +1867,11 @@ const Supa = {
     this.busy = true;
     try {
       const r = await this.remote(), m = this.meta(), localAt = S.updatedAt || 0;
-      if (!r) { this.busy = false; return this.push(true); }
+      if (!r) { this.busy = false; if (S.settings.onboard) { this.setMeta({uid: this.user.id}); this.state = 'ok'; refreshAccount(); return; } return this.push(true); }
+      if (S.settings.onboard && r.data && !(r.data.settings || {}).onboard) { this.adopt(r); this.setMeta({uid: this.user.id, at: +r.updated_at}); this.busy = false; toast('Bon retour ✨ Tes données sont là.'); return; }
       const rAt = +r.updated_at;
       if (rAt > localAt) {
-        if (first && localAt > (m.at || 0) && m.uid !== this.user.id && S.tasks.length > 8) { this.busy = false; return chooseSide(r); }
+        if (first && !S.settings.onboard && localAt > (m.at || 0) && m.uid !== this.user.id && !(r.data && r.data.settings && r.data.settings.onboard)) { this.busy = false; return chooseSide(r); }
         this.adopt(r); if (!first) toast('Mise à jour reçue de ton autre appareil ✓');
       } else if (localAt > rAt) { this.busy = false; return this.push(); }
       this.setMeta({uid: this.user.id, at: rAt}); this.lastAt = Date.now(); this.state = 'ok'; this.err = '';
@@ -1876,7 +1879,7 @@ const Supa = {
     this.busy = false; refreshAccount();
   },
   async push(force) {
-    if (!this.user) return;
+    if (!this.user || S.settings.onboard) return;
     if (this.busy) { this.again = true; return; }
     if (navigator.onLine === false) { this.state = 'offline'; refreshAccount(); return; }
     this.busy = true;
@@ -1908,9 +1911,10 @@ function accountInner() {
   if (!Supa.cfg()) return '<p class="sm mut">La synchronisation en ligne n\'est pas encore configurée.</p>';
   if (Supa.state === 'off' || !Supa.client) return Supa.state === 'error' ? `<p class="notice">${esc(Supa.err || 'Connexion au service impossible.')} Vérifie ta connexion Internet.</p>` : '<p class="sm mut">Chargement…</p>';
   if (!Supa.user) return `<p class="sm">Connecte-toi pour sauvegarder tes données en ligne et les retrouver sur tous tes appareils.</p>
-    <form data-form="supaLogin" class="row" style="margin-top:8px"><input id="supaEmail" type="email" autocomplete="email" placeholder="Ton adresse e-mail" style="flex:2 1 200px" required><button class="btn sm" type="submit">Recevoir mon lien</button></form>
-    <details style="margin-top:8px"><summary class="sm">J'ai reçu un code à 6 chiffres</summary><form data-form="supaCode" class="row" style="margin-top:6px"><input id="supaCode" inputmode="numeric" autocomplete="one-time-code" placeholder="Code reçu par e-mail" style="flex:1 1 140px"><button class="btn sec sm" type="submit">Valider</button></form></details>
-    <p class="xs mut">Pas de mot de passe : tu reçois un lien de connexion par e-mail. Ouvre-le sur l'appareil où tu veux te connecter.</p>`;
+    ${Supa.err ? `<p class="notice">${esc(Supa.err)}</p>` : ''}
+    <form data-form="supaLogin" class="row" style="margin-top:8px"><input id="supaEmail" type="email" autocomplete="email" placeholder="Ton adresse e-mail" value="${esc((() => { try { return localStorage.getItem('d27.email') || ''; } catch (e) { return ''; } })())}" style="flex:2 1 200px" required><button class="btn sm" type="submit">Recevoir mon code</button></form>
+    <form data-form="supaCode" class="row" id="supaCodeF" style="margin-top:8px;${Supa.sent ? '' : 'display:none'}"><input id="supaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Code à 6 chiffres reçu par e-mail" style="flex:1 1 160px"><button class="btn sm" type="submit">Me connecter</button></form>
+    <p class="xs mut">Pas de mot de passe. Tu reçois un e-mail avec un code à taper ici (le plus sûr, surtout depuis l'appli installée) ou un lien à ouvrir. ${Supa.sent ? '' : '<button class="lnk" data-act="supaHaveCode" style="text-decoration:underline">J\'ai déjà un code</button>'}</p>`;
   const st = {ok: '✓ Synchronisée' + (Supa.lastAt ? ' à ' + pad(new Date(Supa.lastAt).getHours()) + ' h ' + pad(new Date(Supa.lastAt).getMinutes()) : ''), offline: 'Hors ligne : tes changements partiront au retour du réseau', error: 'Synchronisation en pause : ' + (Supa.err || 'erreur réseau')}[Supa.state] || '';
   return `<p class="sm">Connectée : <b>${esc(Supa.user.email || '')}</b></p><p class="sm" style="color:${Supa.state === 'ok' ? 'var(--ok)' : 'var(--warn)'}">${esc(st)}</p>
     <div class="row" style="margin-top:8px"><button class="btn sm" data-act="supaSync">Synchroniser maintenant</button><button class="btn sec sm" data-act="supaBackups">Mes sauvegardes quotidiennes</button><button class="btn ghost sm" data-act="supaOut">Me déconnecter</button></div>
@@ -2114,6 +2118,7 @@ function copilotInsights() {
   const bw = bestWindow(); if (bw && !dd.ritualAm) out.push({k: 'best', ic: '⏰', w: 2, text: `C'est entre ${bw[0]} h et ${bw[1]} h que tu avances le plus. Protège ce créneau pour ta priorité n°1.`});
   // Relances
   const rel = S.crm.filter(c => c.next && c.next < d && c.status !== 'perdu').length; if (rel >= 2) out.push({k: 'crm', ic: '📞', w: 5, text: `${rel} relances clients sont en attente depuis plusieurs jours. Une seule aujourd'hui suffit à relancer la machine.`});
+  if (typeof Supa !== 'undefined' && Supa.cfg() && !Supa.inClaude() && !Supa.user) out.push({k: 'acct', ic: '🔐', w: 10, text: 'Crée ton compte gratuit (juste ton e-mail) pour ne jamais perdre tes données et les retrouver sur ton téléphone comme sur ton ordi.', btn: ['Créer mon compte', 'data-act="go" data-to="reglages"']});
   const hide = dd.cpHide || [];
   return out.filter(x => !hide.includes(x.k)).sort((a, b) => b.w - a.w);
 }
@@ -2462,6 +2467,7 @@ function blankSeed() {
 function viewWelcome() {
   return `<div class="welcome">
   <section class="hero" style="text-align:center"><div class="k">Bienvenue dans</div><div class="motto" style="font-size:clamp(30px,9vw,48px)">DISCIPLINE 2027</div><p class="tl">Ton copilote personnel pour construire l'année que tu veux, un jour à la fois. Deux minutes pour créer ton espace.</p></section>
+  ${/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Snapchat|Line\/|TikTok|musical_ly|Messenger|GSA\/|; wv\)/i.test(navigator.userAgent) ? '<div class="notice" style="margin-bottom:14px"><b>⚠️ Ouvre ce lien dans Chrome (Android) ou Safari (iPhone).</b> Tu es dans le navigateur d\'une autre appli : ce que tu saisis ici risque de ne pas être gardé. Touche les trois points ⋮ ou ··· puis « Ouvrir dans le navigateur ».</div>' : ''}
   <form data-form="welcome" class="card">
     <div class="fld"><label for="wName">Ton prénom</label><input id="wName" autocomplete="given-name" placeholder="Ton prénom" required></div>
     <div class="fld"><label for="wMotto">Ton mot pour 2027</label><input id="wMotto" value="Discipline." maxlength="40"></div>
@@ -2536,6 +2542,7 @@ function addShop(lines) { lines.map(x => x.trim()).filter(Boolean).forEach(t => 
 
 const ACT = {
   close: () => closeSheet(),
+  supaHaveCode: () => { Supa.sent = 1; refreshAccount(); },
   planView: el => { S.settings.planView = el.dataset.v; saveR(); },
   agNew: el => openForm('tasks', null, {date: el.dataset.d, time: el.dataset.h, dur: 60, uni: '', recur: {t: 'none', days: []}, doneDates: {}}),
   dreamDone: el => { const x = S.dreams.find(d => d.id === el.dataset.id); if (!x) return; x.done = Date.now(); addWin('Rêve réalisé : ' + x.title, '', true); saveR(); },
@@ -2693,7 +2700,7 @@ const FORMS = {
   focusIdea: f => { const i = f.querySelector('#fIdea'), v = i.value.trim(); if (!v) return; S.ideas.unshift({id: uid(), title: v, desc: '', status: 'etudier', created: Date.now(), uni: ''}); Store.save(); i.value = ''; toast('Idée garée 💡 On continue.'); },
   raNew: f => { const v = f.querySelector('#raNewIn').value.trim(); if (!v) return; const t = newTask({title: v, uni: guessUni ? guessUni(v) : '', date: today()}); if (RA.picks.length < 3) RA.picks.push(t.id); Store.save(); ritualAm(2); },
   rpNew: f => { const v = f.querySelector('#rpNewIn').value.trim(); if (!v) return; const t = newTask({title: v, uni: guessUni ? guessUni(v) : '', date: addDays(today(), 1)}); RP.tomorrow = t.id; Store.save(); ritualPm(3); },
-  supaLogin: async f => { const email = f.querySelector('#supaEmail').value.trim(); if (!email) return; const b = f.querySelector('button'); b.disabled = true; const {error} = await Supa.client.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname}}); b.disabled = false; if (error) return toast(/rate|limit|seconds/i.test(error.message) ? 'Patiente une minute avant de redemander un lien.' : 'Envoi impossible : ' + error.message); try { localStorage.setItem('d27.email', email); } catch (e) {} toast('Lien envoyé à ' + email + ' ✉️ Ouvre-le sur cet appareil.'); },
+  supaLogin: async f => { const email = f.querySelector('#supaEmail').value.trim(); if (!email) return; const b = f.querySelector('button'); b.disabled = true; const {error} = await Supa.client.auth.signInWithOtp({email, options: {emailRedirectTo: location.origin + location.pathname}}); b.disabled = false; if (error) return toast(/rate|limit|seconds/i.test(error.message) ? 'Patiente une minute avant de redemander un lien.' : 'Envoi impossible : ' + error.message); try { localStorage.setItem('d27.email', email); } catch (e) {} Supa.sent = 1; refreshAccount(); setTimeout(() => { const c = $('#supaCode'); c && c.focus(); }, 100); toast('E-mail envoyé à ' + email + ' ✉️ Tape le code reçu.'); },
   supaCode: async f => { const token = f.querySelector('#supaCode').value.replace(/\s/g, ''); let email = ''; try { email = localStorage.getItem('d27.email') || ''; } catch (e) {} if (!email) email = (document.querySelector('#supaEmail') || {}).value || ''; if (!email || !token) return toast('Entre d\'abord ton e-mail et demande un code.'); const {error} = await Supa.client.auth.verifyOtp({email, token, type: 'email'}); toast(error ? 'Code invalide ou expiré.' : 'Connectée ✓'); },
   supaCfg: f => { const url = f.querySelector('#supaUrl').value.trim(), key = f.querySelector('#supaKey').value.trim(); try { if (url && key) localStorage.setItem('d27.supa', JSON.stringify({url, key})); else localStorage.removeItem('d27.supa'); } catch (e) {} toast('Configuration enregistrée. L\'appli redémarre.'); setTimeout(() => location.reload(), 900); },
   ideaQuick: f => { const v = f.querySelector('#ideaIn').value.trim(); if (!v) return; S.ideas.unshift({id: uid(), title: v, status: 'etudier', created: Date.now()}); toast('Idée garée 💡 Retour à tes priorités !'); saveR(); },
