@@ -297,6 +297,18 @@ a.btn{text-decoration:none}
 .dash2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}.dash2 .card{margin:0 0 22px}
 :root.desk #main.home > *, :root.desk #main > .wboard, :root.desk #main > .dash2{max-width:none}
 }
+
+/* Rêves */
+.btn.sm{white-space:nowrap}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:14px}
+.dream{position:relative;border-radius:24px;padding:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden;margin:8px 0}
+.dgrid .dream{margin:0}
+.dream[style*="--ph"]{background:linear-gradient(180deg,#0000 0%,#0009 70%),var(--ph) center/cover;color:#fff;min-height:220px;display:flex;flex-direction:column;justify-content:flex-end}
+.dream[style*="--ph"] small,.dream[style*="--ph"] .mut{color:#ffffffc8}.dream[style*="--ph"] .btn.ghost{color:#fff;border-color:#ffffff60}
+.dtop{display:flex;gap:12px;align-items:center;width:100%;text-align:left;color:inherit}.dtop b{display:block;font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:600}.dtop small{font-size:12.5px;color:var(--mut)}
+.dic{font-size:26px;width:46px;height:46px;flex:none;border-radius:16px;display:grid;place-items:center;background:color-mix(in srgb,var(--gold,#c9a45c) 18%,var(--card))}
+.dream .bar{margin-top:10px}.dream .bar i{background:linear-gradient(90deg,var(--acc),var(--gold,#c9a45c))}
+.dwon{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--ok);color:#fff}.dream.won{opacity:.85}
 </style>
 </head>
 <body>
@@ -377,7 +389,7 @@ function seed() {
     crm: [], quotes: [], posts: [], videos: [], products: [], collabs: [], revenue: [],
     formations: [], sessions: [], recipes: [], shopping: [], books: [], expenses: [], budgets: [
       {id: uid(), name:'Courses', amount: 400}, {id: uid(), name:'Logement', amount: 0}, {id: uid(), name:'Loisirs', amount: 100}, {id: uid(), name:'Transport', amount: 80}],
-    savings: [], weights: [], pantry: [], pantryPhotos: {}, ideas: [], wins: [], kpis: [], hours: []
+    savings: [], weights: [], pantry: [], pantryPhotos: {}, ideas: [], wins: [], dreams: [], kpis: [], hours: []
   };
 }
 // lier le premier objectif annuel au trimestriel
@@ -834,6 +846,7 @@ function viewHome() {
       <button class="btn sec sm" data-act="freeDay">Remettre les tâches ponctuelles dans ma boîte</button></details>` : ''}
   </section>
 `;
+  B.dreams = `${isDesk() ? '' : dreamsHome()}`;
   B.biz = `  ${relances.length || shoots.length || posts.length ? `<section class="card"><h3>Côté business aujourd'hui</h3>
     ${relances.map(c => `<button class="list-item" data-act="contact" data-id="${c.id}"><span>📞</span><span class="grow">Relancer ${esc(c.name)}${c.company ? ' · ' + esc(c.company) : ''}</span><span class="xs mut">${c.next < d ? 'prévu ' + esc(fmtDate(c.next)) : ''}</span></button>`).join('')}
     ${shoots.map(v => `<button class="list-item" data-act="edit" data-c="videos" data-id="${v.id}"><span>🎬</span><span class="grow">Tournage : ${esc(v.title)}</span></button>`).join('')}
@@ -843,7 +856,7 @@ function viewHome() {
   B.od = `  ${od ? `<p class="notice">${od} tâche${od > 1 ? 's' : ''} d'un jour passé ${od > 1 ? 'attendent' : 'attend'} tranquillement d'être replanifiée${od > 1 ? 's' : ''}. <a href="#planning">Voir quand tu veux</a></p>` : ''}
 `;
   B.st = `  <p class="xs mut" id="storeStatus" style="margin-top:20px"></p>`;
-  if (isDesk()) return B.hdr + deskStrip(d, p) + `<div class="dash"><div class="dcol">${B.hero}${B.rit}${B.duo}${B.prio}${B.energy}</div><div class="dcol">${B.rev}${B.sched}${B.od}</div><div class="dcol">${B.cop}${deskGoals()}${deskWeek()}${B.cap}${B.biz}${deskEvents(d)}</div></div>` + B.st;
+  if (isDesk()) return B.hdr + deskStrip(d, p) + `<div class="dash"><div class="dcol">${B.hero}${B.rit}${B.duo}${B.prio}${B.energy}</div><div class="dcol">${B.rev}${B.sched}${B.od}</div><div class="dcol">${B.cop}${deskGoals()}${deskWeek()}${dreamsHome()}${B.cap}${B.biz}${deskEvents(d)}</div></div>` + B.st;
   return Object.values(B).join('');
 }
 
@@ -1266,6 +1279,7 @@ function viewPlus() {
     ${T('perso', '🌿', 'Vie personnelle', 'Sport, repas, lecture, proches…')}
     ${T('idees', '💡', 'Parking à idées', S.ideas.filter(i => i.status !== 'abandon').length + ' idée(s) garée(s)')}
     ${T('bilan', '☕', 'Rendez-vous du dimanche', 'Bilan et semaine à venir')}
+    ${T('reves', '🌠', 'Ma liste de rêves', S.dreams.filter(x => !x.done).length + ' rêve(s) en cours')}
     ${T('victoires', '🏆', 'Mes victoires', S.wins.length + ' victoire(s)')}
     ${T('evolution', '📈', 'Mon évolution', 'Mois par mois, repos compris')}
     ${T('reglages', '⚙︎', 'Réglages', 'Thèmes, rappels, sauvegarde')}
@@ -1535,7 +1549,7 @@ function viewSettings() {
     <button class="btn ghost sm" data-act="reset" style="margin-top:12px">Tout effacer et repartir de zéro</button></section>
   <p class="xs mut">DISCIPLINE 2027 · version 1.0 · données au format v${SCHEMA_V}</p>`;
 }
-const VIEWS = {accueil: viewHome, planning: viewPlanning, objectifs: viewGoals, business: viewBusiness, plus: viewPlus, perso: viewPerso, idees: viewIdeas, bilan: viewReview, evolution: viewEvolution, victoires: viewWins, reglages: viewSettings};
+const VIEWS = {accueil: viewHome, planning: viewPlanning, objectifs: viewGoals, business: viewBusiness, plus: viewPlus, perso: viewPerso, idees: viewIdeas, bilan: viewReview, evolution: viewEvolution, victoires: viewWins, reves: viewDreams, reglages: viewSettings};
 
 /* --- Dictée vocale des tâches --- */
 const Voice = {
@@ -1602,10 +1616,14 @@ function parseVoiceOld(txt) {
 async function voiceReview() {
   const txt = (voiceBox() || {}).value || '';
   if (Voice.on) { try { Voice.kind === 'claude' ? Voice.claude.stop() : Voice.rec && Voice.rec.stop(); } catch (e) {} }
-  const list = await smartParse(txt);
-  if (!list.length) return toast('Je n\'ai pas trouvé de tâche. Parle ou écris d\'abord.');
+  const {intents, rest} = splitIntents(txt);
+  let lines = [];
+  if (intents.length) { lastSnap = JSON.stringify(S); lastCapture = []; lines = intents.map(applyIntent).filter(Boolean); Store.save(); render(); }
+  const list = rest.trim() ? await smartParse(rest) : [];
+  const LH = lines.map(l => `<div class="card iline" style="padding:12px 14px;margin:8px 0">${l}</div>`).join('');
+  if (!list.length) { if (lines.length) return sheet(`<h3>${intents.every(i => i.type === 'q') ? 'Voilà 👇' : '✓ C\'est noté'}</h3>${LH}<div class="row" style="margin-top:14px"><button class="btn" data-act="close">Parfait</button><button class="btn ghost" data-act="captureUndo">Annuler</button></div>`); return toast('Je n\'ai pas trouvé de tâche. Parle ou écris d\'abord.'); }
   const t0 = today();
-  sheet(`<h3>${list.length} tâche${list.length > 1 ? 's' : ''} trouvée${list.length > 1 ? 's' : ''}</h3><p class="sm mut">Vérifie, corrige si besoin, puis ajoute.</p>
+  sheet(`${LH}<h3>${list.length} tâche${list.length > 1 ? 's' : ''} trouvée${list.length > 1 ? 's' : ''}</h3><p class="sm mut">Vérifie, corrige si besoin, puis ajoute.</p>
     ${list.map((x, i) => `<div class="card v-row" style="padding:14px;margin:10px 0"><div class="row" style="flex-wrap:nowrap"><input type="checkbox" checked aria-label="Garder"><input type="text" value="${esc(x.title)}" class="grow" aria-label="Tâche"></div>
       <div class="row" style="margin-top:8px"><input type="date" value="${esc(x.date)}" style="flex:1 1 140px" aria-label="Date"><input type="time" value="${esc(x.time)}" style="flex:1 1 100px" aria-label="Heure"><select style="flex:1 1 150px" aria-label="Univers">${uniOpts()().map(([v, l]) => `<option value="${esc(v)}" ${x.uni === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
       <label class="sm" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" class="v-top" ${i < 3 && x.date === t0 && day(t0).top3.length + i < 3 ? 'checked' : ''}> Priorité du jour</label></div>`).join('')}
@@ -1615,7 +1633,7 @@ async function voiceReview() {
       el.querySelectorAll('.v-row').forEach((r, i) => {
         const [keep, ti, da, tm] = r.querySelectorAll('input'), un = r.querySelector('select').value, top = r.querySelector('.v-top').checked;
         if (!keep.checked || !ti.value.trim()) return;
-        const t = newTask({kind: list[i].kind || '', place: list[i].place || '', title: ti.value.trim(), date: da.value || null, time: tm.value, dur: list[i].dur || 30, ess: !!list[i].ess, rem: list[i].rem && tm.value ? tm.value : '', uni: un});
+        const t = newTask({kind: list[i].kind || '', place: list[i].place || '', title: ti.value.trim(), date: da.value || null, time: tm.value, dur: list[i].dur || 30, ess: !!list[i].ess, rem: list[i].rem && tm.value ? list[i].rem : '', uni: un, recur: list[i].recur || {t: 'none', days: []}});
         if (top && t.date === t0 && dd.top3.filter(Boolean).length < 3) { dd.top3 = dd.top3.filter(Boolean); dd.top3.push(t.id); }
         n++;
       });
@@ -1704,7 +1722,7 @@ function parseOne(p, t0) {
 function parseVoice(txt) {
   const t0 = today();
   const parts = String(txt || '').split(/(?:[.;!?\n]+|\bpuis\b|\bensuite\b|\bet après\b|\baprès ça\b|\bnouvelle tâche\b|\bet aussi\b|\bet enfin\b|\bautre chose\b)/i).map(x => x.trim()).filter(x => x.length > 2);
-  return parts.map(p => parseOne(p, t0)).filter(Boolean).map(x => {
+  return parts.map(p => { const x = parseOne(p, t0); return x ? taskExtras(p, x) : null; }).filter(Boolean).map(x => {
     if (Voice.uni) x.uni = Voice.uni;
     if (Voice.date && !x.dateSet) x.date = Voice.date;
     return x;
@@ -1734,10 +1752,11 @@ Dictée : """${String(txt).slice(0, 3000)}"""`, {modelTier: 'quick'});
   } catch (e) { return local; }
 }
 /* Capture rapide : un toucher, on parle, c'est rangé */
-let lastCapture = [];
+let lastCapture = [], lastSnap = '';
 function captureOpen(fromBtn) {
   Voice.uni = ''; Voice.date = ''; Voice.quick = true;
-  sheet(`<div style="text-align:center"><h3>Je t'écoute…</h3><p class="sm mut">Dis ta tâche avec le jour et l'heure si tu veux. Exemple : « Rendez-vous chez le dentiste jeudi à 14 h 30, puis appeler Linda demain soir ».</p>
+  sheet(`<div style="text-align:center"><h3>Je t'écoute…</h3><p class="sm mut">Parle naturellement : une tâche, un rendez-vous, une idée, une dépense, une victoire… Exemple : « Dentiste jeudi à 14 h 30, rappelle-moi une heure avant. J'ai dépensé 45 euros de courses. Qu'est-ce que j'ai demain ? »</p>
+    <details class="xs mut" style="text-align:left;margin-top:6px"><summary>Tout ce que je comprends</summary><p>📅 « Réunion lundi de 10 h à 11 h 30 » · ↻ « Yoga tous les mardis et jeudis à 7 h » · ◎ « Ma priorité c'est le devis Léa » · ✓ « J'ai fini la lessive » · 💡 « Idée : une vidéo coulisses » · 🏆 « J'ai signé une nouvelle cliente » · 💶 « J'ai payé 12 euros de parking » · 🌠 « Ajoute 50 euros pour Bali » / « Nouveau rêve : sac Chanel à 6000 euros » · ⚖️ « Je pèse 64,5 » · 🏃 « J'ai couru 30 minutes » · 🛒 « Ajoute du lait et des œufs à la liste de courses » · 🧺 « Dans mon frigo : poulet, courgettes » · 🫶 « Je suis fatiguée » · 🌿 « Aujourd'hui c'est repos » · 🗓 « Qu'est-ce que j'ai demain ? » · « Combien j'ai dépensé ? »</p></details>
     ${Voice.kind ? `<button id="vMic" class="btn" data-act="voiceMic" style="width:120px;height:120px;border-radius:50%;margin:16px auto;font-size:40px;display:flex" aria-pressed="false">🎙<span class="sr" style="position:absolute;left:-9999px">Toucher pour parler</span></button>` : '<p class="notice">Utilise le micro 🎙 de ton clavier dans la zone ci-dessous.</p>'}
     <p id="vLive" class="sm" style="min-height:1.5em;font-style:italic;color:var(--gold)" aria-live="polite"></p></div>
     <textarea id="vTxt" rows="3" placeholder="Ou écris ici…" aria-label="Ta dictée"></textarea>
@@ -1751,14 +1770,19 @@ async function captureGo() {
   const full = (voiceBox() || {}).value || txt;
   if (!full.trim()) return toast('Je n\'ai rien entendu. Réessaie ou écris ta tâche.');
   const L = $('#layer .sheet'); if (L) L.innerHTML = '<h3>Je range tout ça…</h3><p class="mut">Un instant.</p>';
-  const list = await smartParse(full);
-  if (!list.length) { closeSheet(); return toast('Je n\'ai pas trouvé de tâche dans ta phrase.'); }
-  if (S.settings.voiceReview) { Voice.uni = ''; Voice.date = ''; openVoice(); const b = voiceBox(); if (b) b.value = full; return voiceReview(); }
-  const t0 = today();
-  lastCapture = list.map(x => newTask({kind: x.kind || '', place: x.place || '', title: x.title, date: x.date || t0, time: x.time || '', dur: x.dur || (x.kind === 'event' ? 60 : 30), rem: x.rem || (x.time && S.settings.autoRem ? x.time : ''), uni: x.uni || '', ess: !!x.ess}).id);
+  const {intents, rest} = splitIntents(full);
+  const list = rest.trim() ? await smartParse(rest) : [];
+  if (!list.length && !intents.length) { closeSheet(); return toast('Je n\'ai pas compris. Réessaie avec une tâche, une idée, une dépense…'); }
+  if (S.settings.voiceReview && list.length && !intents.length) { Voice.uni = ''; Voice.date = ''; openVoice(); const b = voiceBox(); if (b) b.value = full; return voiceReview(); }
+  const t0 = today(), dd0 = day(t0);
+  lastSnap = JSON.stringify(S); lastCapture = [];
+  const lines = intents.map(applyIntent).filter(Boolean);
+  lastCapture = lastCapture.concat(list.map(x => { const t = newTask({kind: x.kind || '', place: x.place || '', title: x.title, date: x.date || t0, time: x.time || '', dur: x.dur || (x.kind === 'event' ? 60 : 30), rem: x.rem || (x.time && S.settings.autoRem ? x.time : ''), uni: x.uni || '', ess: !!x.ess, recur: x.recur || {t: 'none', days: []}}); if (x.top && t.date === t0 && !isEv(t)) dd0.top3 = [t.id].concat(dd0.top3.filter(i => i !== t.id)).slice(0, 3); return t.id; }));
   Store.save(); render();
   const ts = lastCapture.map(findT).filter(Boolean);
-  sheet(`<h3>✓ ${ts.length > 1 ? ts.length + ' éléments rangés' : 'C\'est rangé'}</h3>
+  const onlyQ = !ts.length && intents.length && intents.every(i => i.type === 'q');
+  sheet(`<h3>${onlyQ ? 'Voilà 👇' : '✓ ' + (ts.length + lines.length > 1 ? (ts.length + lines.filter((l, i) => intents[i].type !== 'q').length) + ' éléments rangés' : 'C\'est rangé')}</h3>
+    ${lines.map(l => `<div class="card iline" style="padding:12px 14px;margin:8px 0">${l}</div>`).join('')}
     ${ts.map(t => isEv(t) ? `<div class="card" style="padding:12px 14px;margin:8px 0"><div class="xs" style="color:var(--gold)">📅 Rendez-vous ajouté à ton agenda DISCIPLINE</div>${eventRow(t, t.date)}<button class="btn ghost sm" data-act="captureEdit" data-id="${t.id}">Modifier</button></div>` : `<div class="list-item"><span class="grow"><b>${esc(t.title)}</b><div class="xs mut">${t.date === t0 ? 'Aujourd\'hui' : esc(fmtLong(t.date))}${t.time ? ' à ' + esc(t.time.replace(':', ' h ')) : ''}${t.uni ? ' · ' + esc(uniLabel(t.uni)) : ' · sans catégorie'}${t.ess ? ' · importante' : ''}</div></span><button class="btn ghost sm" data-act="captureEdit" data-id="${t.id}">Modifier</button></div>`).join('')}
     <div class="row" style="margin-top:14px"><button class="btn" data-act="close">Parfait</button><button class="btn sec" data-act="capture">🎙 Encore une</button><button class="btn ghost" data-act="captureUndo">Annuler</button></div>`);
 }
@@ -2095,7 +2119,7 @@ function deskEvents(d) {
   return `<section class="card"><h3>Mon agenda</h3>${L.slice(0, 6).map(([x, e]) => `<button class="list-item" data-act="edit" data-c="tasks" data-id="${e.id}"><span class="dday"><b>${parse(x).getDate()}</b>${esc(MABBR[parse(x).getMonth()])}</span><span class="grow">${esc(e.title)}<div class="xs mut">${x === d ? 'Aujourd\'hui' : esc(fmtDate(x))}${e.time ? ' · ' + esc(e.time.replace(':', ' h ')) : ''}${e.place ? ' · ' + esc(e.place) : ''}</div></span></button>`).join('')}</section>`;
 }
 /* Menu latéral (grand écran) */
-const SIDE = [['accueil', '🏠', 'Accueil'], ['planning', '🗓', 'Planning'], ['objectifs', '🎯', 'Objectifs'], ['business', '💼', 'Business'], ['perso', '🌿', 'Vie perso'], ['idees', '💡', 'Idées'], ['bilan', '☕', 'Bilan du dimanche'], ['evolution', '📈', 'Évolution'], ['victoires', '🏆', 'Victoires'], ['reglages', '⚙︎', 'Réglages']];
+const SIDE = [['accueil', '🏠', 'Accueil'], ['planning', '🗓', 'Planning'], ['objectifs', '🎯', 'Objectifs'], ['business', '💼', 'Business'], ['perso', '🌿', 'Vie perso'], ['idees', '💡', 'Idées'], ['bilan', '☕', 'Bilan du dimanche'], ['evolution', '📈', 'Évolution'], ['reves', '🌠', 'Rêves 2027'], ['victoires', '🏆', 'Victoires'], ['reglages', '⚙︎', 'Réglages']];
 function renderSide() {
   let el = document.getElementById('side');
   if (!isDesk()) { if (el) el.remove(); document.documentElement.classList.remove('desk'); return; }
@@ -2117,6 +2141,208 @@ function weekBoard(days, t0) {
       ${ts.map(t => `<div class="wi ${isDone(t, d) ? 'done' : ''}" style="--u:${esc(uniColor(t.uni))}"><button class="tick sm ${isDone(t, d) ? 'on' : ''}" data-act="tick" data-id="${t.id}" data-d="${d}" aria-label="Fait : ${esc(t.title)}"></button><button class="wt" data-act="edit" data-c="tasks" data-id="${t.id}">${t.time ? `<b>${esc(t.time)}</b> ` : ''}${esc(t.title)}</button></div>`).join('')}
       <button class="wadd" data-act="newTask" data-d="${d}" aria-label="Ajouter une tâche le ${esc(fmtLong(d))}">+</button></div>`;
   }).join('')}</div>`;
+}
+
+/* ===== Liste de rêves 2027 ===== */
+const DREAM_CAT = [['voyage', '✈️', 'Voyage'], ['achat', '🛍', 'Achat'], ['experience', '✨', 'Expérience'], ['maison', '🏡', 'Maison'], ['autre', '🌟', 'Autre']];
+SCHEMAS.dreams = {title: 'Rêve', fields: [
+  ['title', 'Mon rêve', 'text', {req: 1}], ['cat', 'Type', 'select', {o: DREAM_CAT.map(c => [c[0], c[1] + ' ' + c[2]])}],
+  ['price', 'Ce qu\'il coûte (€)', 'number'], ['saved', 'Déjà mis de côté (€)', 'number'], ['deadline', 'Je le vis avant le', 'date'],
+  ['why', 'Pourquoi il compte pour moi', 'textarea']]};
+const dIcon = x => (DREAM_CAT.find(c => c[0] === x.cat) || DREAM_CAT[4])[1];
+const dPct = x => +x.price > 0 ? Math.min(100, Math.round((+x.saved || 0) / +x.price * 100)) : (x.done ? 100 : 0);
+function dreamCard(x, big) {
+  const p = dPct(x), left = Math.max(0, (+x.price || 0) - (+x.saved || 0));
+  let pace = '';
+  if (!x.done && left > 0 && x.deadline && x.deadline > today()) { const months = Math.max(1, Math.round((parse(x.deadline) - parse(today())) / (30.4 * 864e5))); pace = `Environ ${eur(Math.ceil(left / months))} par mois pour y être le ${fmtDate(x.deadline)}.`; }
+  return `<article class="dream ${x.done ? 'won' : ''}" ${x.photo ? `style="--ph:url('${x.photo}')"` : ''}>
+    <button class="dtop" data-act="edit" data-c="dreams" data-id="${x.id}"><span class="dic">${dIcon(x)}</span><span class="grow"><b>${esc(x.title)}</b><small>${+x.price ? eur(x.saved || 0) + ' / ' + eur(x.price) : 'Sans prix'}${x.deadline ? ' · avant le ' + esc(fmtDate(x.deadline)) : ''}</small></span>${x.done ? '<span class="dwon">Réalisé ✓</span>' : ''}</button>
+    <div class="bar"><i style="width:${p}%"></i></div>
+    ${big ? `${x.why ? `<p class="sm" style="margin-top:8px;font-style:italic">« ${esc(x.why)} »</p>` : ''}${pace ? `<p class="xs mut" style="margin-top:6px">${esc(pace)}</p>` : ''}
+      ${x.done ? '' : `<form class="row" data-form="dreamAdd" data-id="${x.id}" style="flex-wrap:nowrap;margin-top:10px"><input inputmode="decimal" placeholder="Ajouter à la cagnotte (€)" aria-label="Montant à ajouter"><button class="btn sm" type="submit">+ Cagnotte</button></form>
+      <div class="row" style="margin-top:8px"><label class="btn ghost sm" style="cursor:pointer">📷 Photo<input type="file" accept="image/*" hidden data-chg="dreamPhoto" data-id="${x.id}"></label><button class="btn ghost sm" data-act="dreamDone" data-id="${x.id}">Je l'ai réalisé 🎉</button></div>`}` : ''}
+  </article>`;
+}
+function viewDreams() {
+  const L = S.dreams.slice().sort((a, b) => (a.done - b.done) || dPct(b) - dPct(a));
+  const tot = S.dreams.filter(x => !x.done).reduce((a, x) => a + (+x.price || 0), 0), sv = S.dreams.filter(x => !x.done).reduce((a, x) => a + (+x.saved || 0), 0);
+  return `${back('plus', 'Plus')}${head('Ma liste de rêves 2027', 'Ce pour quoi je me lève le matin', `<button class="btn sm" data-act="new" data-c="dreams" data-def='{"cat":"voyage","saved":0}'>+ Rêve</button>`)}
+  <section class="hero"><div class="k">Ma cagnotte de rêves</div><div class="motto">${eur(sv)}</div><p class="tl">${tot ? 'sur ' + eur(tot) + ' · ' + pct(sv, tot) + ' % du chemin' : 'Ajoute ton premier rêve, même fou.'}</p>
+    ${tot ? `<div class="bar" style="background:#ffffff33;margin-top:10px"><i style="width:${pct(sv, tot)}%;background:#fff"></i></div>` : ''}</section>
+  <p class="sm mut">Chaque euro mis de côté et chaque rêve réalisé devient une victoire. Glisse aussi un rêve à la voix : « ajoute 50 euros pour Bali ».</p>
+  <div class="dgrid">${L.map(x => dreamCard(x, true)).join('') || '<p class="empty">Voyage, sac, expérience, maison… Note ce qui te fait vibrer.</p>'}</div>`;
+}
+function dreamsHome() {
+  const L = S.dreams.filter(x => !x.done).slice(0, 2); if (!L.length) return '';
+  return `<section class="card"><div class="row between"><h3>Mes rêves 2027</h3><a class="btn sec sm" href="#reves">Tout voir</a></div>${L.map(x => dreamCard(x, false)).join('')}</section>`;
+}
+function dreamContribute(x, amount) {
+  if (!x || !(amount > 0)) return false;
+  x.saved = Math.round(((+x.saved || 0) + amount) * 100) / 100; (x.log = x.log || []).push({d: today(), a: amount});
+  if (+x.price > 0 && x.saved >= +x.price && !x.full) { x.full = 1; addWin('Cagnotte complète pour mon rêve : ' + x.title, '', true); }
+  return true;
+}
+function findDream(q) {
+  const n = norm(q); let best = null, bs = 0;
+  S.dreams.filter(x => !x.done).forEach(x => { const w = norm(x.title).split(' ').filter(w => w.length > 2); const s = w.filter(v => n.includes(v)).length; if (s > bs) { bs = s; best = x; } });
+  return best;
+}
+
+/* ===== Micro intelligent : comprendre l'intention de chaque phrase =====
+   Tout est analysé sur l'appareil. Une phrase peut être : une question, une idée, une victoire,
+   une tâche faite, une dépense, de l'épargne pour un rêve, un nouveau rêve, un poids, une séance de sport,
+   des courses, le contenu du frigo, l'énergie du jour, un jour de repos… ou, par défaut, une tâche / un rendez-vous. */
+const nrm = s => String(s || '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const AMOUNT_RX = /(\d+(?:[.,]\d{1,2})?)\s*(?:€|euros?|eur|balles)\b/i;
+const amountOf = s => { const m = wordsToNum(s).match(AMOUNT_RX); return m ? parseFloat(m[1].replace(',', '.')) : 0; };
+const cap1 = s => { s = String(s || '').trim().replace(/^[,.:;\s]+|[,.:;\s]+$/g, ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+const SIG = w => w.length > 3 && !/^(avec|pour|dans|chez|cette|faire|mais|plus|tout|tous|sans|apres|avant|demain|aujourd|matin|soir|deja|enfin|ainsi|alors)$/.test(w);
+function matchTask(q, d) {
+  const n = norm(q).split(' ').filter(SIG); let best = null, bs = 0;
+  tasksOn(d).filter(t => !isEv(t) && !isDone(t, d)).forEach(t => {
+    const tw = norm(t.title).split(' ').filter(SIG);
+    const s = tw.filter(w => n.some(x => x === w || (x.length > 4 && w.length > 4 && (x.startsWith(w.slice(0, 5)) || w.startsWith(x.slice(0, 5)))))).length;
+    if (s > bs) { bs = s; best = t; }
+  });
+  return bs >= 1 ? best : null;
+}
+function dateIn(n, t0) {
+  if (/apres[ -]?demain/.test(n)) return [addDays(t0, 2), 'après-demain'];
+  if (/\bdemain\b/.test(n)) return [addDays(t0, 1), 'demain'];
+  if (/cette semaine|la semaine/.test(n)) return [t0, 'semaine'];
+  const WD = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], w = WD.findIndex(x => n.includes(x));
+  if (w >= 0) { let d = t0; while (dow(d) !== w) d = addDays(d, 1); return [d, WD[w]]; }
+  return [t0, "aujourd'hui"];
+}
+function detectIntent(p) {
+  const raw = String(p).trim(), n = nrm(raw), t0 = today();
+  if (raw.length < 3) return null;
+  let m;
+  // Questions sur le planning et les chiffres
+  if (/^(qu ?est ce que j ai|qu ?est ce qui est prevu|qu ai je|j ai quoi|c est quoi (mon|ma)|quoi de prevu|quel est mon (planning|programme)|est ce que j ai (des |un |quelque chose)|montre moi (mon|ma)|dis moi ce que j ai|quel(s|les)? (sont )?mes (rendez vous|rdv|taches|priorites))/.test(n) || (/\?\s*$/.test(raw) && /(demain|aujourd|semaine|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|planning|agenda|rendez|rdv|prevu)/.test(n))) {
+    const [d, lbl] = dateIn(n, t0); return {type: 'q', what: lbl === 'semaine' ? 'week' : 'day', d, lbl};
+  }
+  if (/combien (j ai|ai je) depense/.test(n)) return {type: 'q', what: 'spend'};
+  if (/combien (il )?me (manque|reste)/.test(n) && S.dreams.length) return {type: 'q', what: 'dream', x: findDream(n) || S.dreams.find(x => !x.done)};
+  if (/(ou j en suis|ou en suis je|comment je m en sors|mon bilan|ma progression)/.test(n)) return {type: 'q', what: 'progress'};
+  // Énergie et repos
+  if (/(aujourd hui )?(c est|ce sera|je prends?) (une |ma )?(journee de )?repos|journee off|jour off/.test(n)) return {type: 'rest'};
+  if (/je suis (tres |super |vraiment |trop )?(fatiguee?|epuisee?|crevee?|malade|a plat|videe?)|pas (beaucoup )?d energie|peu d energie|energie (faible|basse)/.test(n)) return {type: 'mode', m: 'min'};
+  if (/je suis (en (pleine )?forme|motivee?|a fond|boostee?|au top)|plein d energie|beaucoup d energie|energie (elevee|haute|au top)/.test(n)) return {type: 'mode', m: 'amb'};
+  // Rêves : nouveau rêve ou épargne
+  if ((m = raw.match(/^(?:nouveau rêve|ajoute (?:un |le )?rêve|mon rêve(?: c'est| :)?|je rêve d[e']|un jour je veux|j'aimerais m'offrir|je veux m'offrir)\s*:?\s*(.+)$/i))) {
+    const price = amountOf(m[1]), title = cap1(wordsToNum(m[1]).replace(AMOUNT_RX, '').replace(/\b(à|a|pour|qui coûte|coûte|de|environ)\s*$/i, '').replace(/\s+(à|a|pour|qui coûte|coûte|environ)\s+$/i, ' '));
+    const cat = /voyage|partir|bali|japon|vacances|sejour|week end|new york|dubai|maldives|thailande/.test(nrm(m[1])) ? 'voyage' : /maison|appartement|deco|jardin/.test(nrm(m[1])) ? 'maison' : /sac|montre|voiture|bijou|chaussures|robe|iphone|ordinateur/.test(nrm(m[1])) ? 'achat' : 'experience';
+    return {type: 'dream', title: title.replace(/\s+(à|a|pour)$/i, ''), price, cat};
+  }
+  if ((m = n.match(/(ajoute|mets?|met|verse|j ai mis( de cote)?|j ai epargne|epargne|mettre de cote)\b.*\b(pour|dans|sur|a)\b/)) && amountOf(raw) && (findDream(n) || /reve|cagnotte/.test(n))) {
+    return {type: 'save', amount: amountOf(raw), x: findDream(n)};
+  }
+  // Poids
+  if ((m = wordsToNum(raw).match(/(?:je p[eè]se|mon poids(?: est| :)?|pes[ée]e?)\s*(?:de\s*)?(\d{2,3}(?:[.,]\d)?)/i)) || (/poids|pes/.test(n) && (m = wordsToNum(raw).match(/(\d{2,3}(?:[.,]\d)?)\s*(?:kg|kilos?)/i)))) {
+    const kg = parseFloat(m[1].replace(',', '.')); if (kg > 30 && kg < 300) return {type: 'weight', kg};
+  }
+  // Dépense
+  if (/(j ai depense|j ai paye|j ai achete|depense de|j ai claque|ca m a coute|j ai regle)/.test(n) && amountOf(raw)) {
+    const a = amountOf(raw); let label = wordsToNum(raw).replace(AMOUNT_RX, ' ').replace(/^(?:j'ai |je viens de )?(?:dépensé|payé|acheté|claqué|réglé)\s*/i, '').replace(/^\s*(?:pour|de|en|chez|dans)\s+/i, '').replace(/\b(aujourd'hui|ce matin|ce soir|hier)\b/gi, '').trim();
+    label = cap1(label.replace(/^(?:pour|de|en|chez|dans|à)\s+/i, '')) || 'Dépense';
+    const ln = nrm(label), b = S.budgets.find(x => ln.includes(norm(x.name).split(' ')[0])) || S.budgets.find(x => (/courses|supermarche|carrefour|leclerc|lidl|auchan|monoprix|marche/.test(ln) && /alim|course/.test(norm(x.name))) || (/essence|uber|train|sncf|bus|metro|taxi|parking/.test(ln) && /transport/.test(norm(x.name))) || (/resto|restaurant|cafe|cinema|sortie|bar/.test(ln) && /loisir|sortie/.test(norm(x.name))));
+    return {type: 'expense', amount: a, label, cat: b ? b.name : ''};
+  }
+  // Courses
+  if ((m = raw.match(/^(?:ajoute |mets |rajoute )?(.+?) (?:à|a|dans|sur) (?:la|ma) liste de courses$/i)) || (m = raw.match(/^(?:liste de courses|courses|à acheter|il faut (?:que j'achète|acheter)|je dois acheter|acheter)\s*:?\s*(.+)$/i))) {
+    const items = m[1].split(/,|\bet\b/).map(x => cap1(x.replace(/^\s*(du|de la|de l'|des|un|une|le|la|les|d')\s*/i, ''))).filter(x => x.length > 1);
+    if (items.length && !/\b(demain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|\d+\s*h)\b/i.test(m[1])) return {type: 'shop', items};
+  }
+  // Frigo / placards / congélateur
+  if ((m = raw.match(/^(?:dans (?:mon|le|mes|les) (frigo|réfrigérateur|placards?|congél(?:ateur|o)?)|j'ai (?:dans|au) (?:mon |le |mes |les )?(frigo|réfrigérateur|placards?|congél(?:ateur|o)?))\s*(?:il y a|j'ai)?\s*:?\s*(.+)$/i))) {
+    const zw = nrm(m[1] || m[2]), zone = /congel/.test(zw) ? 'congel' : /placard/.test(zw) ? 'placard' : 'frigo';
+    const items = m[3].split(/,|\bet\b/).map(x => cap1(x.replace(/^\s*(du|de la|de l'|des|un|une|le|la|les|d'|il me reste)\s*/i, ''))).filter(x => x.length > 1);
+    if (items.length) return {type: 'pantry', zone, items};
+  }
+  // Idée
+  if ((m = raw.match(/^(?:j'ai (?:eu )?une idée|une idée|idée|nouvelle idée|note (?:cette|une) idée|garer? (?:une|cette) idée)\s*(?::|de|d'|pour|,)?\s*(.+)$/i))) return {type: 'idea', title: cap1(m[1])};
+  // Séance de sport
+  if (/^(j ai|je viens de|je suis allee?)/.test(n) && /(couru|courir|course|footing|yoga|pilates|muscu|salle de sport|la salle|piscine|nage|nager|velo|marche|marcher|seance|sport|fitness|abdos|danse|boxe|zumba|hiit)/.test(n) && !/(j ai (une|un) (rdv|rendez))/.test(n)) {
+    const w = wordsToNum(raw), dm = w.match(/(\d+)\s*(min(?:utes?)?|h(?:eures?)?)/i), dur = dm ? +dm[1] * (/^h/i.test(dm[2]) ? 60 : 1) : 0;
+    const type = cap1((n.match(/(yoga|pilates|musculation|muscu|piscine|natation|nage|velo|marche|footing|couru|course|danse|boxe|zumba|hiit|fitness|abdos|salle)/) || ['', 'Sport'])[1].replace(/^muscu$/, 'musculation').replace('velo', 'vélo').replace('salle', 'salle de sport').replace('couru', 'course à pied').replace(/^course$/, 'course à pied').replace('nage', 'natation'));
+    return {type: 'sport', act: type, dur, raw};
+  }
+  // Tâche faite
+  if ((m = raw.match(/^(?:c'est fait|j'ai (?:bien )?(?:fait|fini|terminé|réglé|bouclé|envoyé|appelé|payé|rangé|nettoyé|préparé|posté|publié|tourné|monté|lu)|je viens de (?:faire|finir|terminer|régler|envoyer|appeler)|(?:j'ai )?coché?)\s*:?\s*(.*)$/i)) && !amountOf(raw)) {
+    const t = matchTask(raw, t0);
+    if (t) return {type: 'done', t};
+    if (/^(c est fait|j ai (bien )?(fait|fini|termine))/.test(n) && m[1].length > 2) return {type: 'win', text: cap1(raw)};
+  }
+  // Victoire
+  if (/^(victoire|j ai reussi|je suis (trop |tellement |super )?fiere|j ai enfin|j ai signe|j ai decroche|j ai gagne|j ai obtenu|j ai valide|j ai vendu|premiere vente|nouveau client|nouvelle cliente)/.test(n)) return {type: 'win', text: cap1(raw.replace(/^victoire\s*:?\s*/i, ''))};
+  // Priorité du jour
+  if ((m = raw.match(/^(?:ma priorité(?: du jour| d'aujourd'hui)?(?: c'est| est| :)?|priorité du jour\s*:?|aujourd'hui je me concentre sur)\s+(.+)$/i))) return {type: 'prio', title: cap1(m[1].replace(/^(le |la |les |l')/i, ''))};
+  return null;
+}
+/* Récurrences et rappels dans une tâche dictée */
+function taskExtras(p, x) {
+  const n = nrm(p), WD = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  let recur = null;
+  if (/(tous les jours|chaque jour|tous les matins|chaque matin|tous les soirs|chaque soir|quotidien)/.test(n)) recur = {t: 'daily', days: []};
+  else if (/(en semaine|du lundi au vendredi|les jours de semaine|tous les jours ouvres)/.test(n)) recur = {t: 'weekdays', days: []};
+  else if (/(tous les mois|chaque mois|une fois par mois|mensuel)/.test(n)) recur = {t: 'monthly', days: []};
+  else { const ds = WD.map((d, i) => new RegExp('(tous les|chaque) ' + d + 's?\\b').test(n) || new RegExp('\\b' + d + 's? et (le )?\\w+s?\\b').test(n) && /(tous les|chaque)/.test(n) ? i : -1).filter(i => i >= 0);
+    const all = WD.map((d, i) => /(tous les|chaque)/.test(n) && new RegExp('\\b' + d + 's?\\b').test(n) ? i : -1).filter(i => i >= 0);
+    if (ds.length || all.length) recur = {t: 'weekly', days: [...new Set(ds.concat(all))]};
+    else if (/(toutes les semaines|chaque semaine|une fois par semaine|hebdo)/.test(n)) recur = {t: 'weekly', days: [dow(x.date || today())]};
+  }
+  if (recur) {
+    recur.start = x.date || today();
+    if (recur.t === 'weekly' && recur.days.length) { let d = today(); while (!recur.days.includes(dow(d))) d = addDays(d, 1); recur.start = d; x.date = d; }
+    x.recur = recur;
+    x.title = cap1(x.title.replace(/\b(tous les|chaque|toutes les)\s+(jours?|matins?|soirs?|mois|semaines?|lundis?|mardis?|mercredis?|jeudis?|vendredis?|samedis?|dimanches?)(\s+et\s+(le\s+)?(lundis?|mardis?|mercredis?|jeudis?|vendredis?|samedis?|dimanches?))*\b|\ben semaine\b|\bdu lundi au vendredi\b|\bune fois par (mois|semaine)\b/gi, ' ').replace(/\s+/g, ' '));
+  }
+  const w = wordsToNum(p); let m;
+  if (x.time && (m = w.match(/rappel(?:le)?[- ]?moi\s+(\d+)\s*(min(?:utes?)?|h(?:eures?)?)\s+avant/i))) x.rem = addMin(x.time, -(+m[1] * (/^h/i.test(m[2]) ? 60 : 1)));
+  else if (x.time && /rappel(?:le)?[- ]?moi\s+(une|1)\s+heure avant/i.test(p)) x.rem = addMin(x.time, -60);
+  x.title = cap1(x.title.replace(/,?\s*(et )?rappel(?:le)?[- ]?moi.*$/i, '').replace(/\s+(avant|en avance)$/i, ''));
+  if (/(ma priorite|en priorite|priorite du jour|priorite numero)/.test(n)) x.top = true;
+  if (!x.kind && x.time && /\b(dentiste|medecin|docteur|kine|kinesitherapeute|osteo|osteopathe|gyneco|gynecologue|ophtalmo|dermato|pediatre|sage femme|radio|echographie|prise de sang|analyse|vaccin|notaire|avocat|comptable|banquier|conseiller|coiffeur|coiffeuse|estheticienne|manucure|massage|garagiste|controle technique|visite|entretien|interview|coach)\b/.test(n)) x.kind = 'event';
+  return x;
+}
+/* Découpe et route : renvoie les intentions repérées et le texte qui reste pour les tâches */
+function splitIntents(txt) {
+  const parts = String(txt || '').replace(/\?/g, '?.').split(/(?:[.;!\n]+|\bpuis\b|\bensuite\b|\bet après\b|\baprès ça\b|\bnouvelle tâche\b|\bet aussi\b|\bet enfin\b|\bautre chose\b)/i).map(x => x.trim()).filter(x => x.length > 2);
+  const intents = [], rest = [];
+  parts.forEach(p => { const it = detectIntent(p); if (it) intents.push(it); else rest.push(p.replace(/\?$/, '')); });
+  return {intents, rest: rest.join('. ')};
+}
+/* Applique une intention, renvoie une ligne de confirmation (HTML) */
+function applyIntent(it) {
+  const t0 = today(), dd = day(t0);
+  switch (it.type) {
+    case 'q': return answerQ(it);
+    case 'idea': S.ideas.unshift({id: uid(), title: it.title, desc: '', status: 'etudier', created: Date.now(), uni: guessUni(it.title) || ''}); return `💡 Idée garée : <b>${esc(it.title)}</b>`;
+    case 'win': addWin(it.text, guessUni(it.text) || '', false); return `🏆 Victoire notée : <b>${esc(it.text)}</b>`;
+    case 'done': setDone(it.t, t0, true); return `✓ Cochée : <b>${esc(it.t.title)}</b>`;
+    case 'expense': S.expenses.unshift({id: uid(), label: it.label, amount: it.amount, date: t0, cat: it.cat}); return `💶 Dépense : <b>${esc(eur(it.amount))}</b> · ${esc(it.label)}${it.cat ? ' (' + esc(it.cat) + ')' : ''}`;
+    case 'weight': S.weights = (S.weights || []).filter(x => x.d !== t0); S.weights.push({id: uid(), d: t0, kg: Math.round(it.kg * 10) / 10}); return `⚖️ Poids du jour : <b>${esc(String(it.kg).replace('.', ','))} kg</b>`;
+    case 'sport': S.sessions.unshift({id: uid(), date: t0, type: it.act, dur: it.dur || '', feel: 'Bien', notes: ''}); { const t = matchTask(it.raw, t0) || tasksOn(t0).find(t => !isDone(t, t0) && (uni(t.uni) || {}).mod === 'sport'); if (t) setDone(t, t0, true); return `🏃 Séance notée : <b>${esc(it.act)}</b>${it.dur ? ' · ' + it.dur + ' min' : ''}${t ? ' · « ' + esc(t.title) + ' » cochée' : ''}`; }
+    case 'shop': addShop(it.items); return `🛒 Liste de courses : <b>${esc(it.items.join(', '))}</b>`;
+    case 'pantry': it.items.forEach(t => { if (!S.pantry.some(p => p.zone === it.zone && norm(p.t) === norm(t))) S.pantry.push({id: uid(), t, zone: it.zone}); }); return `🧺 ${esc((ZONES.find(z => z[0] === it.zone) || ['', 'Frigo'])[1])} : <b>${esc(it.items.join(', '))}</b>`;
+    case 'rest': dd.rest = true; return '🌿 Journée de repos activée. Elle compte comme une réussite.';
+    case 'mode': dd.mode = it.m; dd.rest = false; return it.m === 'min' ? '🫶 Mode minimum activé : une action essentielle, et du repos. C\'est déjà avancer.' : '⚡ Mode ambition activé : ta journée s\'adapte à ton élan.';
+    case 'prio': { const t = newTask({title: it.title, uni: guessUni(it.title) || '', date: t0}); dd.top3 = [t.id].concat(dd.top3.filter(x => x !== t.id)).slice(0, 3); return `◎ Priorité n°1 du jour : <b>${esc(it.title)}</b>`; }
+    case 'dream': { const x = {id: uid(), title: it.title, cat: it.cat, price: it.price || 0, saved: 0, deadline: '', why: ''}; S.dreams.unshift(x); return `🌠 Nouveau rêve : <b>${esc(it.title)}</b>${it.price ? ' · ' + esc(eur(it.price)) : ''} <a href="#reves" data-act="close">voir</a>`; }
+    case 'save': { const x = it.x || S.dreams.find(d => !d.done); if (!x) return '🌠 Je n\'ai pas trouvé de rêve. Ajoute-le d\'abord dans ta liste de rêves.'; dreamContribute(x, it.amount); return `🌠 +${esc(eur(it.amount))} pour <b>${esc(x.title)}</b> · ${dPct(x)} %`; }
+  }
+  return '';
+}
+function answerQ(it) {
+  const t0 = today();
+  if (it.what === 'spend') { const mk = t0.slice(0, 7), ex = S.expenses.filter(e => (e.date || '').startsWith(mk)), tot = ex.reduce((a, e) => a + (+e.amount || 0), 0), bud = S.budgets.reduce((a, b) => a + (+b.amount || 0), 0); return `💶 Ce mois-ci : <b>${esc(eur(tot))}</b> dépensés${bud ? ' sur ' + esc(eur(bud)) + ' de budget' : ''}.`; }
+  if (it.what === 'dream') { const x = it.x; if (!x) return '🌠 Tu n\'as pas encore de rêve dans ta liste.'; const left = Math.max(0, (+x.price || 0) - (+x.saved || 0)); return `🌠 <b>${esc(x.title)}</b> : ${left ? 'il te manque ' + esc(eur(left)) + ' (' + dPct(x) + ' % atteint)' : 'ta cagnotte est complète 🎉'}.`; }
+  if (it.what === 'progress') { const w = weekStats(monday(t0)); return `📈 Cette semaine : <b>${w.done.length}</b> actions, ${w.prioDone}/${w.prioTot} priorités, ${w.wins.length} victoire${w.wins.length > 1 ? 's' : ''}${w.rest ? ', ' + w.rest + ' jour(s) de repos' : ''}. Tu avances.`; }
+  const ds = it.what === 'week' ? [...Array(7)].map((_, i) => addDays(t0, i)) : [it.d];
+  const lines = ds.map(d => { const ev = eventsOn(d), ts = sortTasks(tasksOn(d).filter(t => !isEv(t) && !isDone(t, d))); if (!ev.length && !ts.length) return it.what === 'week' ? '' : `<p class="sm">Rien de prévu ${esc(d === t0 ? "aujourd'hui" : 'le ' + fmtLong(d).toLowerCase())}. Une journée libre 🌿</p>`;
+    return `<p class="sm" style="margin:6px 0 2px"><b>${esc(d === t0 ? "Aujourd'hui" : d === addDays(t0, 1) ? 'Demain' : fmtLong(d))}</b></p>${ev.map(e => `<p class="sm">📅 ${e.time ? esc(e.time.replace(':', ' h ')) + ' · ' : ''}${esc(e.title)}${e.place ? ' · ' + esc(e.place) : ''}</p>`).join('')}${ts.slice(0, 6).map(t => `<p class="sm">• ${t.time ? esc(t.time.replace(':', ' h ')) + ' · ' : ''}${esc(t.title)}</p>`).join('')}${ts.length > 6 ? `<p class="xs mut">… et ${ts.length - 6} autre(s)</p>` : ''}`; }).join('');
+  return `🗓 <b>${it.what === 'week' ? 'Tes 7 prochains jours' : 'Ton programme ' + esc(it.lbl === "aujourd'hui" ? "d'aujourd'hui" : it.lbl === 'demain' ? 'de demain' : 'de ' + it.lbl)}</b>${lines || '<p class="sm">Rien de prévu. De la place pour toi 🌿</p>'}`;
 }
 
 /* ---------- Actions ---------- */
@@ -2160,6 +2386,7 @@ function addShop(lines) { lines.map(x => x.trim()).filter(Boolean).forEach(t => 
 
 const ACT = {
   close: () => closeSheet(),
+  dreamDone: el => { const x = S.dreams.find(d => d.id === el.dataset.id); if (!x) return; x.done = Date.now(); addWin('Rêve réalisé : ' + x.title, '', true); saveR(); },
   ritualAm: () => ritualAm(0, true),
   raMode: el => { RA.mode = el.dataset.m; ritualAm(RA.step); },
   raHours: el => { RA.hours = +el.dataset.h; ritualAm(RA.step); },
@@ -2195,7 +2422,7 @@ const ACT = {
   capture: () => captureOpen(true),
   captureGo: () => captureGo(),
   captureEdit: el => openForm('tasks', el.dataset.id),
-  captureUndo: () => { S.tasks = S.tasks.filter(t => !lastCapture.includes(t.id)); S.days[today()] && (S.days[today()].top3 = S.days[today()].top3.filter(id => !lastCapture.includes(id))); lastCapture = []; closeSheet(); saveR(); toast('Annulé'); },
+  captureUndo: () => { if (lastSnap) { S = migrate(JSON.parse(lastSnap)); lastSnap = ''; lastCapture = []; closeSheet(); saveR(); return toast('Annulé'); } S.tasks = S.tasks.filter(t => !lastCapture.includes(t.id)); S.days[today()] && (S.days[today()].top3 = S.days[today()].top3.filter(id => !lastCapture.includes(id))); lastCapture = []; closeSheet(); saveR(); toast('Annulé'); },
   voiceMic: () => voiceToggle(),
   voiceParse: () => voiceReview(),
   voiceAgain: () => openVoice(Voice.uni, Voice.date),
@@ -2300,6 +2527,7 @@ function readReview(r) {
   r.next = [...document.querySelectorAll('[data-rvn]')].map(n => n.value.trim());
 }
 const CHG = {
+  dreamPhoto: async el => { const x = S.dreams.find(d => d.id === el.dataset.id), f = el.files && el.files[0]; if (!x || !f) return; try { x.photo = await shrink(f, 520); saveR(); toast('Photo ajoutée ✨'); } catch (e) { toast('Impossible de lire cette photo.'); } },
   notifAtTime: el => { S.settings.notifAtTime = el.checked; Store.save(); },
   flag: el => { S.settings[el.dataset.k] = el.checked; Store.save(); },
   rest: el => { const dd = day(today()); dd.rest = el.checked; if (el.checked) toast('Repos noté. Prendre soin de soi fait partie de la discipline 🌙'); saveR(); },
@@ -2308,6 +2536,7 @@ const CHG = {
   importFile: el => { const f = el.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importData(r.result); r.readAsText(f); }
 };
 const FORMS = {
+  dreamAdd: f => { const x = S.dreams.find(d => d.id === f.dataset.id), v = parseFloat(String(f.querySelector('input').value).replace(',', '.').replace(/[^\d.]/g, '')); if (!dreamContribute(x, v)) return toast('Indique un montant, par exemple 50'); saveR(); toast('+' + eur(v) + ' pour ' + x.title + ' ✨'); },
   focusIdea: f => { const i = f.querySelector('#fIdea'), v = i.value.trim(); if (!v) return; S.ideas.unshift({id: uid(), title: v, desc: '', status: 'etudier', created: Date.now(), uni: ''}); Store.save(); i.value = ''; toast('Idée garée 💡 On continue.'); },
   raNew: f => { const v = f.querySelector('#raNewIn').value.trim(); if (!v) return; const t = newTask({title: v, uni: guessUni ? guessUni(v) : '', date: today()}); if (RA.picks.length < 3) RA.picks.push(t.id); Store.save(); ritualAm(2); },
   rpNew: f => { const v = f.querySelector('#rpNewIn').value.trim(); if (!v) return; const t = newTask({title: v, uni: guessUni ? guessUni(v) : '', date: addDays(today(), 1)}); RP.tomorrow = t.id; Store.save(); ritualPm(3); },
