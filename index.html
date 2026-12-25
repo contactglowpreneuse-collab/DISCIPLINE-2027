@@ -1668,10 +1668,10 @@ async function captureGo() {
 /* ===== Compte et synchronisation en ligne (Supabase) =====
    Une ligne par utilisatrice dans app_state (données complètes, protégées par RLS) + une sauvegarde par jour dans app_backups.
    Base prête pour plusieurs utilisatrices : chacune ne lit et n'écrit que sa ligne. */
-const SUPA_DEFAULT = {url: '', key: ''};
+const SUPA_DEFAULT = {url: 'https://brczfcvayzuaawqnwsxx.supabase.co', key: 'sb_publishable_FPUeQQCC9648_mNa2oXOaw_7XrOGOj-'};
 const Supa = {
   client: null, user: null, state: 'off', busy: false, again: false, lastAt: 0, err: '',
-  cfg() { try { const c = JSON.parse(localStorage.getItem('d27.supa') || 'null'); if (c && c.url && c.key) return c; } catch (e) {} return SUPA_DEFAULT.url ? SUPA_DEFAULT : null; },
+  cfg() { try { const c = JSON.parse(localStorage.getItem('d27.supa') || 'null'); if (c && c.url && c.key) return c; } catch (e) {} return SUPA_DEFAULT.url && SUPA_DEFAULT.key ? SUPA_DEFAULT : null; },
   meta() { try { return JSON.parse(localStorage.getItem('d27.sync') || '{}'); } catch (e) { return {}; } },
   setMeta(o) { try { localStorage.setItem('d27.sync', JSON.stringify(Object.assign(this.meta(), o))); } catch (e) {} },
   inClaude() { return !!(window.claude && window.claude.use) && !/github\.io$/.test(location.hostname); },
