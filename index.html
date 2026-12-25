@@ -247,6 +247,56 @@ body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .focus .btn.sec{background:#ffffff1a;color:#fff}.focus .btn.fdone{background:var(--gold,#e7c88a);color:#2a1620}
 .focus .btn.ghost{margin:14px auto 0;color:#ffffffd0;border-color:#ffffff40;background:none}
 .fidea{display:flex;gap:8px;margin-top:auto;padding-top:22px}.fidea input{background:#ffffff12;border-color:#ffffff26;color:#fff}.fidea input::placeholder{color:#ffffff80}
+
+/* Grand écran : tableau de bord */
+a.btn{text-decoration:none}
+@media (min-width:1100px){
+:root.desk nav.tabs{display:none}
+:root.desk .wrap{max-width:1380px;margin:0 0 0 280px;padding:34px 40px 50px}
+:root.desk .fab{right:36px;bottom:36px}:root.desk .mic-fab{bottom:104px}
+.side{position:fixed;left:18px;top:18px;bottom:18px;width:240px;z-index:20;display:flex;flex-direction:column;gap:14px;padding:22px 14px;border-radius:30px;background:color-mix(in srgb,var(--card) 82%,transparent);border:1px solid var(--line);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);overflow:auto}
+.sbrand{display:flex;align-items:center;gap:12px;padding:0 8px 8px}.sbrand b{display:block;font-family:'Cormorant Garamond',serif;font-size:20px;letter-spacing:.14em}.sbrand small{color:var(--gold);letter-spacing:.3em;font-size:11px}
+.slogo{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;font-family:'Cormorant Garamond',serif;font-size:24px;color:#fff;background:linear-gradient(145deg,var(--acc),var(--deep))}
+.side nav a,.sunis a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;color:var(--ink);text-decoration:none;font-size:14.5px;letter-spacing:.02em}
+.side nav a span{width:22px;text-align:center}.side nav a:hover,.sunis a:hover{background:var(--soft)}
+.side nav a.on,.sunis a.on{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);font-weight:500}
+:root.gld .side nav a.on{color:color-mix(in srgb,var(--gold) 70%,var(--ink));background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.sunis{border-top:1px solid var(--line);padding-top:12px}.sunis a{font-size:13.5px;padding:7px 12px}
+.sfoot{margin-top:auto;display:grid;gap:8px;text-align:center}
+.dstrip{grid-template-columns:repeat(6,minmax(0,1fr));margin:6px 0 22px}.dk1{position:relative}.dk1 b{font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dk1>span:last-child{font-size:12.5px;color:var(--mut)}
+.dki{position:absolute;top:14px;right:14px;opacity:.5;font-size:15px}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.dcol>*:first-child{margin-top:0}.dcol .card{margin:0 0 22px}.dcol .hero{margin:0 0 22px;padding:30px 26px}.dcol .hero .motto{font-size:48px}
+.dcol .duo .btn{min-height:52px}
+.drings{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,130px));justify-content:space-around;gap:8px;margin-top:10px}.dgl{display:grid;justify-items:center;gap:6px;text-align:center;color:var(--ink);text-decoration:none}
+.dweek{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:130px;margin:14px 0 8px}
+.dweek a{display:grid;grid-template-rows:1fr auto auto;justify-items:center;gap:2px;text-decoration:none;color:var(--mut);font-size:12px}
+.dweek a i{align-self:end;width:70%;border-radius:10px;background:linear-gradient(180deg,var(--acc),color-mix(in srgb,var(--acc) 50%,var(--deep)))}.dweek a i.rest{background:var(--ok)}
+.dweek a b{font-size:12px;color:var(--ink)}.dweek a.on span{color:var(--acc);font-weight:700}
+.dday{flex:none;width:46px;text-align:center;border-radius:12px;background:var(--soft);padding:4px 0;font-size:11px;text-transform:uppercase;color:var(--mut)}.dday b{display:block;font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--ink);line-height:1}
+:root.desk .tiles{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+:root.desk .kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+:root.desk #main:not(.home) > *:not(.wboard):not(.dash2):not(.row){max-width:1040px}
+:root.desk .sheet-bg{align-items:center}:root.desk .sheet{border-radius:30px;max-width:620px;max-height:86vh}
+}
+.dring{position:relative;aspect-ratio:1}.dring svg{width:100%;height:100%;transform:rotate(-90deg)}.rb2{fill:none;stroke:var(--line);stroke-width:7}.rf2{fill:none;stroke:var(--acc);stroke-width:7;stroke-linecap:round}
+:root.gld .rf2{stroke:var(--gold)}
+.dring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600}.dring b small{font-size:13px}
+
+@media (min-width:1100px){
+.wboard{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin:6px 0 24px}
+.wcol{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px;min-height:260px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow)}
+.wcol.today{border-color:var(--acc)}.wcol.on{outline:2px solid color-mix(in srgb,var(--acc) 35%,transparent)}.wcol.past{opacity:.75}
+.wh{display:grid;justify-items:center;padding:6px 0 8px;border-bottom:1px solid var(--line);margin-bottom:4px}.wh span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}.wh b{font-family:'Cormorant Garamond',serif;font-size:28px;line-height:1.1}.wh small{font-size:11px;color:var(--mut)}
+.wcol.today .wh b{color:var(--acc)}
+.wi{display:flex;gap:6px;align-items:flex-start;font-size:12.5px;line-height:1.3;padding:7px 8px;border-radius:12px;background:color-mix(in srgb,var(--u,var(--acc)) 9%,var(--card));border-left:3px solid var(--u,var(--acc));text-align:left}
+.wi.ev{background:color-mix(in srgb,var(--gold,#c9a45c) 16%,var(--card));border-left-color:var(--gold,#c9a45c);width:100%}
+.wi.done .wt{text-decoration:line-through;opacity:.55}.wt{text-align:left;flex:1;min-width:0;overflow-wrap:anywhere}
+.tick.sm{width:18px;height:18px;min-width:18px;min-height:18px;margin-top:1px}
+.wadd{margin-top:auto;border:1px dashed var(--line);border-radius:12px;min-height:32px;color:var(--mut)}.wadd:hover{border-color:var(--acc);color:var(--acc)}
+.dash2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:start}.dash2 .card{margin:0 0 22px}
+:root.desk #main.home > *, :root.desk #main > .wboard, :root.desk #main > .dash2{max-width:none}
+}
 </style>
 </head>
 <body>
@@ -680,8 +730,8 @@ function render() {
   if (!S) return;
   const y = scrollY, same = render.last === route;
   const V = VIEWS[route] || (route.startsWith('u-') ? viewUni : viewHome);
-  $('#main').innerHTML = V();
-  renderTabs();
+  $('#main').innerHTML = V(); $('#main').classList.toggle('home', V === viewHome);
+  renderTabs(); renderSide();
   render.last = route;
   if (same) scrollTo(0, y);
   updateStatus();
@@ -741,23 +791,31 @@ function viewHome() {
   const shoots = S.videos.filter(v => v.shoot === d), posts = S.posts.filter(x => x.date === d && x.status !== 'Publiée');
   const cowork = (st.cowork || []).includes(dow(d));
   const cap = capOfWeek(), od = overdue().length;
-  return `${head('Bonjour, ' + esc(st.name) + ' !', 'Ma journée · ' + esc(fmtLong(d)), '<a class="icon-btn" href="#reglages" aria-label="Réglages">⚙︎</a>')}
-  <section class="hero">
+  const B = {};
+  B.hdr = `${head('Bonjour, ' + esc(st.name) + ' !', 'Ma journée · ' + esc(fmtLong(d)), '<a class="icon-btn" href="#reglages" aria-label="Réglages">⚙︎</a>')}
+`;
+  B.hero = `  <section class="hero">
     <div class="k">Mon objectif 2027</div>
     <div class="motto">${esc(st.motto)}</div>
     <p class="tl">${dd.intention ? '✦ ' + esc(dd.intention) : esc(st.tagline)}</p>
     <div class="row between" style="margin-top:14px"><span class="k">Mes priorités accomplies</span><b>${topDone}/${nTop}</b></div>
     <div class="bar" style="background:#ffffff33;margin-top:6px"><i style="width:${pct(topDone, nTop)}%;background:#fff"></i></div>
   </section>
-  ${isReviewDay ? `<div class="banner"><b>C'est dimanche : ton rendez-vous avec toi-même t'attend.</b><p class="sm">Dix minutes pour faire le bilan et préparer ta semaine.</p><a class="btn sm" href="#bilan">Commencer mon bilan</a></div>` : ''}
-  ${ritualBanner()}
-  <div class="row duo"><button class="btn" data-act="focus">▶ Maintenant</button><button class="btn sec" data-act="voice">🎙 Dicter</button></div>
-  ${copilotCard(2)}
-  <section class="card">
+`;
+  B.rev = `  ${isReviewDay ? `<div class="banner"><b>C'est dimanche : ton rendez-vous avec toi-même t'attend.</b><p class="sm">Dix minutes pour faire le bilan et préparer ta semaine.</p><a class="btn sm" href="#bilan">Commencer mon bilan</a></div>` : ''}
+`;
+  B.rit = `  ${ritualBanner()}
+`;
+  B.duo = `  <div class="row duo"><button class="btn" data-act="focus">▶ Maintenant</button><button class="btn sec" data-act="voice">🎙 Dicter</button></div>
+`;
+  B.cop = `  ${copilotCard(2)}
+`;
+  B.prio = `  <section class="card">
     <h3>Mes 3 priorités du jour</h3>
     ${[0, 1, 2].map(i => topSlot(i, d)).join('')}
   </section>
-  <section class="card">
+`;
+  B.energy = `  <section class="card">
     <h3 style="margin-bottom:10px">Mon énergie aujourd'hui</h3>
     <div class="seg" role="group" aria-label="Niveau d'énergie">${Object.entries(MODES).map(([k, v]) => `<button data-act="mode" data-m="${k}" class="${p.mode === k && !dd.rest ? 'on' : ''}" aria-pressed="${p.mode === k}">${v[0]}<small>${v[1]}</small></button>`).join('')}</div>
     <div class="sm mut" style="margin:12px 0 6px">Mon temps disponible</div>
@@ -765,21 +823,28 @@ function viewHome() {
     <p class="notice">${dd.rest ? 'Journée de repos : elle compte comme une vraie réussite. Profite.' : esc(m[2])}</p>
     <div class="fld chk"><label><input type="checkbox" data-chg="rest" ${dd.rest ? 'checked' : ''}> C'est une journée de repos</label></div>
   </section>
-  ${cap && cap.length ? `<section class="card"><h3>Mon cap de la semaine</h3>${cap.map(x => `<p>→ ${esc(x)}</p>`).join('')}</section>` : ''}
-  <section class="card">
+`;
+  B.cap = `  ${cap && cap.length ? `<section class="card"><h3>Mon cap de la semaine</h3>${cap.map(x => `<p>→ ${esc(x)}</p>`).join('')}</section>` : ''}
+`;
+  B.sched = `  <section class="card">
     ${scheduleHtml(d, p, cowork)}
     ${p.sugg.length ? `<h3 style="margin-top:14px;font-size:16px">Pour aller plus loin (si tu en as envie)</h3>${p.sugg.map((c, i) => `<div class="list-item"><div class="grow"><div>${esc(c.title)}</div><div class="xs mut">${c.kind === 'step' ? 'Objectif : ' + esc(c.g.title) : 'Boîte à tâches'}</div></div><button class="btn sec sm" data-act="takeSugg" data-k="${c.kind}" data-id="${c.kind === 'step' ? c.g.id + '|' + c.s.id : c.t.id}">Ajouter</button></div>`).join('')}` : ''}
     ${p.aside.length ? `<details style="margin-top:10px"><summary>Mis de côté aujourd'hui (${p.aside.length}) — ce n'est pas un échec</summary>${p.aside.map(t => taskRow(t, d)).join('')}
       <p class="xs mut">Rien n'est reporté automatiquement. Tu peux les remettre dans ta boîte à tâches et les replanifier quand tu veux.</p>
       <button class="btn sec sm" data-act="freeDay">Remettre les tâches ponctuelles dans ma boîte</button></details>` : ''}
   </section>
-  ${relances.length || shoots.length || posts.length ? `<section class="card"><h3>Côté business aujourd'hui</h3>
+`;
+  B.biz = `  ${relances.length || shoots.length || posts.length ? `<section class="card"><h3>Côté business aujourd'hui</h3>
     ${relances.map(c => `<button class="list-item" data-act="contact" data-id="${c.id}"><span>📞</span><span class="grow">Relancer ${esc(c.name)}${c.company ? ' · ' + esc(c.company) : ''}</span><span class="xs mut">${c.next < d ? 'prévu ' + esc(fmtDate(c.next)) : ''}</span></button>`).join('')}
     ${shoots.map(v => `<button class="list-item" data-act="edit" data-c="videos" data-id="${v.id}"><span>🎬</span><span class="grow">Tournage : ${esc(v.title)}</span></button>`).join('')}
     ${posts.map(x => `<button class="list-item" data-act="edit" data-c="posts" data-id="${x.id}"><span>📸</span><span class="grow">Publication : ${esc(x.title)}</span></button>`).join('')}
   </section>` : ''}
-  ${od ? `<p class="notice">${od} tâche${od > 1 ? 's' : ''} d'un jour passé ${od > 1 ? 'attendent' : 'attend'} tranquillement d'être replanifiée${od > 1 ? 's' : ''}. <a href="#planning">Voir quand tu veux</a></p>` : ''}
-  <p class="xs mut" id="storeStatus" style="margin-top:20px"></p>`;
+`;
+  B.od = `  ${od ? `<p class="notice">${od} tâche${od > 1 ? 's' : ''} d'un jour passé ${od > 1 ? 'attendent' : 'attend'} tranquillement d'être replanifiée${od > 1 ? 's' : ''}. <a href="#planning">Voir quand tu veux</a></p>` : ''}
+`;
+  B.st = `  <p class="xs mut" id="storeStatus" style="margin-top:20px"></p>`;
+  if (isDesk()) return B.hdr + deskStrip(d, p) + `<div class="dash"><div class="dcol">${B.hero}${B.rit}${B.duo}${B.prio}${B.energy}</div><div class="dcol">${B.rev}${B.sched}${B.od}</div><div class="dcol">${B.cop}${deskGoals()}${deskWeek()}${B.cap}${B.biz}${deskEvents(d)}</div></div>` + B.st;
+  return Object.values(B).join('');
 }
 
 /* --- Planning --- */
@@ -791,21 +856,23 @@ function viewPlanning() {
   const rec = S.tasks.filter(isRec);
   const cow = (S.settings.cowork || []).includes(dow(selDay));
   const dd = S.days[selDay];
-  return `${head('Planning', 'Semaine du ' + esc(fmtLong(planWeek).toLowerCase()))}
+  const P1 = `${head('Planning', 'Semaine du ' + esc(fmtLong(planWeek).toLowerCase()))}
   <div class="row between" style="margin-bottom:8px"><button class="btn sec sm" data-act="week" data-n="-7">‹ Précédente</button><button class="btn ghost sm" data-act="week" data-n="0">Aujourd'hui</button><button class="btn sec sm" data-act="week" data-n="7">Suivante ›</button></div>
-  <div class="week">${days.map(d => `<button data-act="selDay" data-d="${d}" class="${d === selDay ? 'on' : ''} ${d === t0 ? 'today' : ''}">${DAYS[dow(d)].slice(0, 3)}<b>${parse(d).getDate()}</b>${tasksOn(d).length ? '<i></i>' : ''}</button>`).join('')}</div>
-  <section class="card">
+`, P2 = `  <div class="week">${days.map(d => `<button data-act="selDay" data-d="${d}" class="${d === selDay ? 'on' : ''} ${d === t0 ? 'today' : ''}">${DAYS[dow(d)].slice(0, 3)}<b>${parse(d).getDate()}</b>${tasksOn(d).length ? '<i></i>' : ''}</button>`).join('')}</div>
+`, P3 = `  <section class="card">
     <div class="row between"><h3>${esc(fmtLong(selDay))}</h3><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="icon-btn mic-btn" data-act="voice" data-d="${selDay}" aria-label="Dicter des tâches pour ce jour">🎙</button><button class="btn sm" data-act="newTask" data-d="${selDay}">+ Tâche</button></div></div>
     <div class="row" style="margin-top:6px">${cow ? '<span class="tag">🎓 Coworking formation</span>' : ''}${dd && dd.rest ? '<span class="tag">🌙 Repos</span>' : ''}${dd && dd.mode ? `<span class="tag">Énergie : ${esc(MODES[dd.mode][1].toLowerCase())}</span>` : ''}</div>
     ${evs.length ? `<div style="margin-top:8px">${evs.map(e => eventRow(e, selDay)).join('')}</div>` : ''}
     ${list.length ? list.map(t => taskRow(t, selDay)).join('') : evs.length ? '' : '<p class="empty">Journée libre pour l\'instant.</p>'}
   </section>
-  <section class="card"><div class="row between"><h3>📅 Mon agenda</h3><button class="btn sec sm" data-act="newEvent" data-d="${selDay}">+ Rendez-vous</button></div>${upc.length ? upc.map(([dd2, e]) => `<div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="tag" style="margin-top:14px;flex:none">${esc(fmtDate(dd2))}</span><div class="grow">${eventRow(e, dd2)}</div></div>`).join('') : '<p class="empty">Aucun rendez-vous à venir. Dicte-les avec le micro 🎙.</p>'}</section>
+`, P4 = `  <section class="card"><div class="row between"><h3>📅 Mon agenda</h3><button class="btn sec sm" data-act="newEvent" data-d="${selDay}">+ Rendez-vous</button></div>${upc.length ? upc.map(([dd2, e]) => `<div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="tag" style="margin-top:14px;flex:none">${esc(fmtDate(dd2))}</span><div class="grow">${eventRow(e, dd2)}</div></div>`).join('') : '<p class="empty">Aucun rendez-vous à venir. Dicte-les avec le micro 🎙.</p>'}</section>
   ${od.length ? `<section class="card"><h3>À replanifier, sans pression</h3><p class="xs mut">Ces tâches n'ont pas été faites le jour prévu. Elles ne s'ajoutent pas toutes seules à ta journée : décide simplement de leur place.</p>
     ${od.map(t => taskRow(t, t.date, `<div class="row" style="gap:4px;flex-direction:column"><button class="btn sec sm" data-act="resched" data-id="${t.id}" data-to="today">Aujourd'hui</button><button class="btn ghost sm" data-act="resched" data-id="${t.id}" data-to="inbox">Plus tard</button></div>`)).join('')}</section>` : ''}
   <section class="card"><div class="row between"><h3>Ma boîte à tâches</h3><button class="btn sec sm" data-act="newTask" data-d="">+ Ajouter</button></div><p class="xs mut">Les tâches sans date. Pioche dedans quand tu as de l'énergie.</p>
     ${ib.length ? ib.map(t => taskRow(t, today(), `<button class="btn sec sm" data-act="resched" data-id="${t.id}" data-to="sel">Le ${esc(fmtDate(selDay))}</button>`)).join('') : '<p class="empty">Vide. Tout a sa place.</p>'}</section>
   <details class="card"><summary>Mes routines et tâches récurrentes (${rec.length})</summary>${rec.map(t => taskRow(t, selDay)).join('') || '<p class="empty">Aucune pour l\'instant.</p>'}</details>`;
+  if (isDesk()) return P1 + weekBoard(days, t0) + `<div class="dash2"><div>${P3}</div><div>${P4}</div></div>`;
+  return P1 + P2 + P3 + P4;
 }
 
 /* --- Objectifs (GPS) --- */
@@ -1995,6 +2062,61 @@ function ritualBanner() {
   if (!dd.ritualAm && h >= 4 && h < 13) return `<button class="ritual" data-act="ritualAm"><span>☀️</span><span class="grow"><b>Commencer ma journée</b><small>Énergie, intention, 3 priorités · 2 min</small></span><span>›</span></button>`;
   if (!dd.ritualPm && h >= 18) return `<button class="ritual pm" data-act="ritualPm"><span>🌙</span><span class="grow"><b>Clôturer ma journée</b><small>Bilan, ce qui reste, victoire, cap de demain · 2 min</small></span><span>›</span></button>`;
   return '';
+}
+
+/* ===== Grand écran : tableau de bord ===== */
+const deskMQ = matchMedia('(min-width:1100px)');
+const isDesk = () => deskMQ.matches;
+deskMQ.addEventListener && deskMQ.addEventListener('change', () => { if (S) { renderSide(); render(); } });
+function ringSvg(v, size, label) {
+  const R = 40, C = 2 * Math.PI * R;
+  return `<div class="dring" style="width:${size}px"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${R}" class="rb2"/><circle cx="50" cy="50" r="${R}" class="rf2" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - Math.min(1, v / 100))}"/></svg><b>${Math.round(v)}<small>%</small></b>${label ? `<span>${label}</span>` : ''}</div>`;
+}
+function deskStrip(d, p) {
+  const dd = day(d), doneT = tasksOn(d).filter(t => isDone(t, d) && !isEv(t)).length, tot = tasksOn(d).filter(t => !isEv(t)).length;
+  const w = weekStats(monday(d)), ann = S.goals.filter(g => g.level === 'annee'), annP = ann.length ? ann.reduce((a, g) => a + goalProgress(g), 0) / ann.length : 0;
+  const ev = eventsOn(d), nx = ev.find(e => !e.time || e.time >= pad(new Date().getHours()) + ':' + pad(new Date().getMinutes()));
+  const K = (ic, v, l) => `<div class="kpi dk1"><span class="dki">${ic}</span><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="kpis dstrip">${K('◎', p.top.filter(t => isDone(t, d)).length + '/' + Math.max(3, p.top.length), 'priorités du jour')}${K('✓', doneT + '/' + tot, 'actions aujourd\'hui')}${K('⏱', (dd.focus || 0) + ' min', 'de concentration')}${K('🎯', Math.round(annP) + ' %', 'objectifs 2027')}${K('🏆', w.wins.length, 'victoires cette semaine')}${K('📅', nx ? esc((nx.time ? nx.time.replace(':', ' h ') + ' · ' : '') + nx.title) : '—', nx ? 'prochain rendez-vous' : 'aucun rendez-vous')}</div>`;
+}
+function deskGoals() {
+  const ann = S.goals.filter(g => g.level === 'annee').slice(0, 3);
+  if (!ann.length) return '';
+  return `<section class="card"><div class="row between"><h3>Objectifs 2027</h3><a class="btn sec sm" href="#objectifs">Tout voir</a></div><div class="drings">${ann.map(g => `<a href="#objectifs" class="dgl">${ringSvg(goalProgress(g), 92)}<span class="xs">${esc(g.title)}</span></a>`).join('')}</div></section>`;
+}
+function deskWeek() {
+  const m = monday(today()), ds = [...Array(7)].map((_, i) => addDays(m, i)), vals = ds.map(d => doneCountOn(d)), mx = Math.max(3, ...vals);
+  const L = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  return `<section class="card"><div class="row between"><h3>Ma semaine</h3><a class="btn sec sm" href="#bilan">Bilan</a></div><div class="dweek">${ds.map((d, i) => { const dd = S.days[d]; return `<a href="#planning" class="${d === today() ? 'on' : ''}" title="${esc(fmtLong(d))}"><i style="height:${Math.max(6, vals[i] / mx * 100)}%" class="${dd && dd.rest ? 'rest' : ''}"></i><b>${vals[i] || ''}</b><span>${L[i]}</span></a>`; }).join('')}</div><p class="xs mut">Actions accomplies par jour. Les jours de repos sont en vert : ils comptent aussi.</p></section>`;
+}
+function deskEvents(d) {
+  const L = []; for (let i = 0; i < 7; i++) { const x = addDays(d, i); eventsOn(x).forEach(e => L.push([x, e])); }
+  if (!L.length) return '';
+  return `<section class="card"><h3>Mon agenda</h3>${L.slice(0, 6).map(([x, e]) => `<button class="list-item" data-act="edit" data-c="tasks" data-id="${e.id}"><span class="dday"><b>${parse(x).getDate()}</b>${esc(MABBR[parse(x).getMonth()])}</span><span class="grow">${esc(e.title)}<div class="xs mut">${x === d ? 'Aujourd\'hui' : esc(fmtDate(x))}${e.time ? ' · ' + esc(e.time.replace(':', ' h ')) : ''}${e.place ? ' · ' + esc(e.place) : ''}</div></span></button>`).join('')}</section>`;
+}
+/* Menu latéral (grand écran) */
+const SIDE = [['accueil', '🏠', 'Accueil'], ['planning', '🗓', 'Planning'], ['objectifs', '🎯', 'Objectifs'], ['business', '💼', 'Business'], ['perso', '🌿', 'Vie perso'], ['idees', '💡', 'Idées'], ['bilan', '☕', 'Bilan du dimanche'], ['evolution', '📈', 'Évolution'], ['victoires', '🏆', 'Victoires'], ['reglages', '⚙︎', 'Réglages']];
+function renderSide() {
+  let el = document.getElementById('side');
+  if (!isDesk()) { if (el) el.remove(); document.documentElement.classList.remove('desk'); return; }
+  document.documentElement.classList.add('desk');
+  if (!el) { el = document.createElement('aside'); el.id = 'side'; el.className = 'side'; document.body.appendChild(el); }
+  const top = route.startsWith('u-') ? (isPro(route.slice(2)) ? 'business' : 'perso') : route;
+  const st = S.settings, sync = typeof Supa !== 'undefined' && Supa.user ? (Supa.state === 'ok' ? 'Synchronisée ✓' : 'Synchro en pause') : 'Sur cet appareil';
+  el.innerHTML = `<div class="sbrand"><span class="slogo">D</span><div><b>DISCIPLINE</b><small>2027</small></div></div>
+    <nav aria-label="Menu principal">${SIDE.map(([k, ic, l]) => `<a href="#${k}" class="${top === k ? 'on' : ''}" ${top === k ? 'aria-current="page"' : ''}><span>${ic}</span>${l}</a>`).join('')}</nav>
+    <div class="sunis"><div class="xs mut" style="letter-spacing:.14em;text-transform:uppercase;margin:0 0 6px 12px">Mes univers</div>${S.universes.slice(0, 12).map(u => `<a href="#u-${u.id}" class="${route === 'u-' + u.id ? 'on' : ''}"><i class="dot" style="background:${esc(u.color || 'var(--acc)')}"></i>${esc(u.name)}</a>`).join('')}</div>
+    <div class="sfoot"><button class="btn" data-act="focus" style="width:100%">▶ Maintenant</button><p class="xs mut">${esc(sync)}</p></div>`;
+}
+function weekBoard(days, t0) {
+  return `<div class="wboard">${days.map(d => {
+    const evs = eventsOn(d), ts = sortTasks(tasksOn(d).filter(t => !isEv(t))), dd = S.days[d], dn = ts.filter(t => isDone(t, d)).length;
+    return `<div class="wcol ${d === selDay ? 'on' : ''} ${d === t0 ? 'today' : ''} ${d < t0 ? 'past' : ''}">
+      <button class="wh" data-act="selDay" data-d="${d}"><span>${DAYS[dow(d)].slice(0, 3)}</span><b>${parse(d).getDate()}</b>${ts.length ? `<small>${dn}/${ts.length}</small>` : ''}${dd && dd.rest ? '<small>🌙 repos</small>' : ''}</button>
+      ${evs.map(e => `<button class="wi ev" data-act="edit" data-c="tasks" data-id="${e.id}">📅 ${e.time ? esc(e.time) + ' ' : ''}${esc(e.title)}</button>`).join('')}
+      ${ts.map(t => `<div class="wi ${isDone(t, d) ? 'done' : ''}" style="--u:${esc(uniColor(t.uni))}"><button class="tick sm ${isDone(t, d) ? 'on' : ''}" data-act="tick" data-id="${t.id}" data-d="${d}" aria-label="Fait : ${esc(t.title)}"></button><button class="wt" data-act="edit" data-c="tasks" data-id="${t.id}">${t.time ? `<b>${esc(t.time)}</b> ` : ''}${esc(t.title)}</button></div>`).join('')}
+      <button class="wadd" data-act="newTask" data-d="${d}" aria-label="Ajouter une tâche le ${esc(fmtLong(d))}">+</button></div>`;
+  }).join('')}</div>`;
 }
 
 /* ---------- Actions ---------- */
