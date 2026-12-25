@@ -339,6 +339,13 @@ a.btn{text-decoration:none}
 .ag-ev.xs1 small{display:none}.ag-ev.xs1 b{white-space:nowrap}
 :root.dk .ag-tt{color:var(--ink)}
 @media (min-width:1100px){.ag-in{min-width:0}.ag-scroll{max-height:none}}
+
+/* Bienvenue */
+:root.onb nav.tabs,:root.onb .fab,:root.onb #side{display:none!important}:root.onb .wrap{margin:0 auto!important;max-width:640px!important}
+.wrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.wchk{display:flex;gap:10px;align-items:flex-start}.wchk input{margin-top:4px;width:20px;height:20px;accent-color:var(--acc)}.wchk b{font-weight:500}.wchk small{display:block;font-size:12px;color:var(--mut)}
+.wpc{cursor:pointer}.wpc:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc)}
+@media (max-width:480px){.wrow{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -771,7 +778,8 @@ function renderTabs() {
 function render() {
   if (!S) return;
   const y = scrollY, same = render.last === route;
-  const V = VIEWS[route] || (route.startsWith('u-') ? viewUni : viewHome);
+  const onb = !!S.settings.onboard; document.documentElement.classList.toggle('onb', onb);
+  const V = onb ? viewWelcome : VIEWS[route] || (route.startsWith('u-') ? viewUni : viewHome);
   $('#main').innerHTML = V(); $('#main').classList.toggle('home', V === viewHome);
   renderTabs(); renderSide();
   render.last = route;
@@ -2089,7 +2097,7 @@ function copilotInsights() {
     out.push({k: 'g' + g.id, ic: '🎯', w: 9, text: `« ${g.title} » arrive à échéance dans ${n} jour${n > 1 ? 's' : ''} (${goalProgress(g)} %).${s ? ' Prochaine étape : ' + s.t + '.' : ''}`, btn: s ? ['Planifier aujourd\'hui', `data-act="takeSugg" data-k="step" data-id="${g.id}|${s.id}"`] : ['Voir', `data-act="go" data-to="objectifs"`]});
   });
   // Domaine perso délaissé
-  const persoU = S.universes.filter(u => !isPro(u.id) && S.tasks.some(t => t.uni === u.id));
+  const persoU = S.universes.filter(u => !isPro(u.id) && S.tasks.some(t => t.uni === u.id && (t.created || 0) < Date.now() - 14 * 864e5));
   const negl = persoU.filter(u => !lastBy[u.id]).slice(0, 1);
   negl.forEach(u => out.push({k: 'n' + u.id, ic: u.icon, w: 6, text: `${u.name} n'a pas eu de place depuis deux semaines. Juste 15 minutes aujourd'hui pour toi ?`, btn: ['Ajouter 15 min', `data-act="cpAdd" data-uni="${u.id}"`]}));
   // Repos
@@ -2437,6 +2445,56 @@ document.addEventListener('pointerup', e => {
 let agJustDragged = 0;
 document.addEventListener('click', e => { if (Date.now() - agJustDragged < 350 && e.target.closest('.ag-ev')) { e.stopPropagation(); e.preventDefault(); } }, true);
 
+/* ===== Bienvenue : première ouverture sur un nouvel appareil, espace neutre ===== */
+const WB = [
+  ['va', 'Activité de services', 'Clients, devis, relances, chiffre d\'affaires', '💼', '#d6336c', 'business', 'va', 'Mon activité'],
+  ['tiktok', 'Boutique ou création de contenu', 'Vidéos, produits, collaborations, commissions', '📱', '#e07a2f', 'business', 'tiktok', 'Ma boutique'],
+  ['projets', 'Autres projets', 'Idées et projets à lancer', '🚀', '#7b4bb7', 'business', '', 'Autres projets'],
+  ['formation', 'Formation', 'Cours, révisions, examens', '🎓', '#2f7bbf', 'formation', 'formation', 'Formations']
+];
+const WP = [['sport', 'Sport', '🏃', '#2e9e7a', 'sport'], ['alim', 'Alimentation', '🍽️', '#c99a1e', 'food'], ['bienetre', 'Bien-être', '🧘', '#b05fa8', ''], ['lecture', 'Lecture', '📚', '#8a5a3c', 'reading'], ['social', 'Famille et vie sociale', '👨‍👩‍👧‍👦', '#e0569b', ''], ['maison', 'Maison', '🏠', '#5d7a8c', ''], ['finances', 'Finances', '💰', '#3f8f6b', 'finance']];
+function blankSeed() {
+  const s = linkSeed(seed());
+  s.tasks = []; s.goals = []; s.days = {}; s.universes = [];
+  s.settings.name = ''; s.settings.onboard = 1;
+  return s;
+}
+function viewWelcome() {
+  return `<div class="welcome">
+  <section class="hero" style="text-align:center"><div class="k">Bienvenue dans</div><div class="motto" style="font-size:clamp(30px,9vw,48px)">DISCIPLINE 2027</div><p class="tl">Ton copilote personnel pour construire l'année que tu veux, un jour à la fois. Deux minutes pour créer ton espace.</p></section>
+  <form data-form="welcome" class="card">
+    <div class="fld"><label for="wName">Ton prénom</label><input id="wName" autocomplete="given-name" placeholder="Ton prénom" required></div>
+    <div class="fld"><label for="wMotto">Ton mot pour 2027</label><input id="wMotto" value="Discipline." maxlength="40"></div>
+    <div class="fld"><label for="wTag">Ta phrase d'intention</label><input id="wTag" value="Construire la vie que je souhaite, un jour à la fois." maxlength="120"></div>
+    <h3 style="margin-top:18px">Ton business et tes projets</h3><p class="xs mut">Coche ce qui te concerne et donne-lui son vrai nom. Tu pourras tout changer plus tard.</p>
+    ${WB.map(([id, l, d, ic, , , , def]) => `<div class="wrow"><label class="wchk"><input type="checkbox" data-wb="${id}" ${id === 'va' ? 'checked' : ''}><span>${ic} <b>${esc(l)}</b><small>${esc(d)}</small></span></label><input data-wbn="${id}" value="${esc(def)}" aria-label="Nom de : ${esc(l)}"></div>`).join('')}
+    <h3 style="margin-top:18px">Ta vie perso</h3><p class="xs mut">Les domaines que tu veux suivre, sans pression.</p>
+    <div class="chips" style="flex-wrap:wrap">${WP.map(([id, l, ic]) => `<label class="chip wpc"><input type="checkbox" data-wp="${id}" checked hidden><span>${ic} ${esc(l)}</span></label>`).join('')}</div>
+    <h3 style="margin-top:18px">Ta couleur</h3>
+    <div class="chips" style="flex-wrap:wrap">${Object.entries(PALETTES).filter(([k]) => k !== 'perso').map(([k, p], i) => `<label class="chip wpc"><input type="radio" name="wPal" value="${k}" ${i === 0 ? 'checked' : ''} hidden><span><i class="dot" style="background:${p[1]}"></i> ${esc(p[0])}</span></label>`).join('')}</div>
+    <button class="btn" type="submit" style="width:100%;margin-top:20px;min-height:54px">Créer mon espace ✨</button>
+    <p class="xs mut" style="margin-top:10px;text-align:center">Tes données restent à toi : elles sont enregistrées sur ton appareil, et sur ton compte en ligne si tu en crées un.</p>
+  </form>
+  <details class="card"><summary><span><b>J'ai déjà un compte</b> : retrouver mes données</span></summary><div style="margin-top:10px">${accountCard()}</div></details>
+  </div>`;
+}
+function welcomeSubmit(f) {
+  const name = f.querySelector('#wName').value.trim(); if (!name) return toast('Indique ton prénom');
+  const st = S.settings; st.name = name; st.motto = f.querySelector('#wMotto').value.trim() || 'Discipline.'; st.tagline = f.querySelector('#wTag').value.trim();
+  const pal = f.querySelector('input[name=wPal]:checked'); if (pal) { st.palette = pal.value; st.acc = PALETTES[pal.value][1]; st.deep = PALETTES[pal.value][2]; }
+  const U = [];
+  WB.forEach(([id, l, d, ic, col, cat, mod, def]) => { if (f.querySelector(`[data-wb="${id}"]`).checked) U.push({id, name: f.querySelector(`[data-wbn="${id}"]`).value.trim() || def, icon: ic, color: col, cat, mod}); });
+  WP.forEach(([id, l, ic, col, mod]) => { if (f.querySelector(`[data-wp="${id}"]`).checked) U.push({id, name: l, icon: ic, color: col, cat: 'perso', mod}); });
+  S.universes = U;
+  const t = today(), yr = String(new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0));
+  S.goals = [{id: uid(), title: 'Mon grand objectif ' + yr, level: 'annee', period: yr, uni: '', parent: '', why: 'Touche-moi pour écrire ton vrai objectif.', deadline: yr + '-12-31', steps: [], target: 0, current: 0, unit: '', created: Date.now()}];
+  if (U.some(u => u.id === 'sport')) newTask({title: 'Bouger 20 minutes', uni: 'sport', recur: {t: 'daily', days: [], start: t}, dur: 20, ess: true});
+  if (U.some(u => u.id === 'bienetre')) newTask({title: 'Une pause rien que pour moi', uni: 'bienetre', recur: {t: 'daily', days: [], start: t}, dur: 15, ess: true});
+  delete st.onboard; applyTheme(); Store.save(); location.hash = '#accueil'; render();
+  if (new Date().getHours() < 14) setTimeout(() => ritualAm(0, true), 400);
+  toast('Bienvenue ' + name + ' ✨');
+}
+
 /* ---------- Actions ---------- */
 const findT = id => S.tasks.find(t => t.id === id);
 const saveR = () => { Store.save(); render(); };
@@ -2630,6 +2688,7 @@ const CHG = {
   importFile: el => { const f = el.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importData(r.result); r.readAsText(f); }
 };
 const FORMS = {
+  welcome: f => welcomeSubmit(f),
   dreamAdd: f => { const x = S.dreams.find(d => d.id === f.dataset.id), v = parseFloat(String(f.querySelector('input').value).replace(',', '.').replace(/[^\d.]/g, '')); if (!dreamContribute(x, v)) return toast('Indique un montant, par exemple 50'); saveR(); toast('+' + eur(v) + ' pour ' + x.title + ' ✨'); },
   focusIdea: f => { const i = f.querySelector('#fIdea'), v = i.value.trim(); if (!v) return; S.ideas.unshift({id: uid(), title: v, desc: '', status: 'etudier', created: Date.now(), uni: ''}); Store.save(); i.value = ''; toast('Idée garée 💡 On continue.'); },
   raNew: f => { const v = f.querySelector('#raNewIn').value.trim(); if (!v) return; const t = newTask({title: v, uni: guessUni ? guessUni(v) : '', date: today()}); if (RA.picks.length < 3) RA.picks.push(t.id); Store.save(); ritualAm(2); },
@@ -2805,7 +2864,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S)
 /* ---------- Démarrage ---------- */
 (function boot() {
   const saved = Store.loadLocal();
-  S = saved ? migrate(saved) : linkSeed(seed());
+  S = saved ? migrate(saved) : /[?&]demo\b/.test(location.search) ? linkSeed(seed()) : blankSeed();
   if (!saved) Store.writeLocal();
   applyTheme();
   onRoute();
