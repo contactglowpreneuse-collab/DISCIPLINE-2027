@@ -885,6 +885,7 @@ function viewHome() {
   </section>
 `;
   B.dreams = `${isDesk() ? '' : dreamsHome()}`;
+  B.inst = `${!isStandalone() && /Android|iPhone|iPad/i.test(navigator.userAgent) && !S.settings.instHide ? installCard() : ''}`;
   B.biz = `  ${relances.length || shoots.length || posts.length ? `<section class="card"><h3>Côté business aujourd'hui</h3>
     ${relances.map(c => `<button class="list-item" data-act="contact" data-id="${c.id}"><span>📞</span><span class="grow">Relancer ${esc(c.name)}${c.company ? ' · ' + esc(c.company) : ''}</span><span class="xs mut">${c.next < d ? 'prévu ' + esc(fmtDate(c.next)) : ''}</span></button>`).join('')}
     ${shoots.map(v => `<button class="list-item" data-act="edit" data-c="videos" data-id="${v.id}"><span>🎬</span><span class="grow">Tournage : ${esc(v.title)}</span></button>`).join('')}
@@ -1582,6 +1583,7 @@ function viewSettings() {
     </section>
   <section class="card"><div class="row between"><h3>Mes univers</h3><button class="btn sm" data-act="newUni" data-cat="perso">+ Univers</button></div>
     ${S.universes.map(u => `<div class="list-item"><button class="grow" style="text-align:left" data-act="edit" data-c="universes" data-id="${u.id}"><span class="dot" style="background:${esc(u.color)}"></span>${esc(u.icon)} ${esc(u.name)} <span class="xs mut">· ${u.cat === 'business' ? 'Business' : u.cat === 'formation' ? 'Formation' : 'Vie perso'}</span></button><button class="icon-btn" data-act="uniUp" data-id="${u.id}" aria-label="Monter">↑</button></div>`).join('')}</section>
+  ${installCard()}
   ${accountCard()}
   <section class="card"><h3>Mes données</h3><p class="sm" id="storeStatus"></p>
     <div class="row"><button class="btn sm" data-act="export">Exporter une sauvegarde</button><button class="btn sec sm" data-act="copyData">Copier la sauvegarde</button></div>
@@ -2467,7 +2469,7 @@ function blankSeed() {
 function viewWelcome() {
   return `<div class="welcome">
   <section class="hero" style="text-align:center"><div class="k">Bienvenue dans</div><div class="motto" style="font-size:clamp(30px,9vw,48px)">DISCIPLINE 2027</div><p class="tl">Ton copilote personnel pour construire l'année que tu veux, un jour à la fois. Deux minutes pour créer ton espace.</p></section>
-  ${/Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Snapchat|Line\/|TikTok|musical_ly|Messenger|GSA\/|; wv\)/i.test(navigator.userAgent) ? '<div class="notice" style="margin-bottom:14px"><b>⚠️ Ouvre ce lien dans Chrome (Android) ou Safari (iPhone).</b> Tu es dans le navigateur d\'une autre appli : ce que tu saisis ici risque de ne pas être gardé. Touche les trois points ⋮ ou ··· puis « Ouvrir dans le navigateur ».</div>' : ''}
+  ${inAppBrowser() ? installCard() : ''}
   <form data-form="welcome" class="card">
     <div class="fld"><label for="wName">Ton prénom</label><input id="wName" autocomplete="given-name" placeholder="Ton prénom" required></div>
     <div class="fld"><label for="wMotto">Ton mot pour 2027</label><input id="wMotto" value="Discipline." maxlength="40"></div>
@@ -2482,6 +2484,7 @@ function viewWelcome() {
     <p class="xs mut" style="margin-top:10px;text-align:center">Tes données restent à toi : elles sont enregistrées sur ton appareil, et sur ton compte en ligne si tu en crées un.</p>
   </form>
   <details class="card"><summary><span><b>J'ai déjà un compte</b> : retrouver mes données</span></summary><div style="margin-top:10px">${accountCard()}</div></details>
+  ${!inAppBrowser() ? installCard() : ''}
   </div>`;
 }
 function welcomeSubmit(f) {
@@ -2499,6 +2502,24 @@ function welcomeSubmit(f) {
   delete st.onboard; applyTheme(); Store.save(); location.hash = '#accueil'; render();
   if (new Date().getHours() < 14) setTimeout(() => ritualAm(0, true), 400);
   toast('Bienvenue ' + name + ' ✨');
+}
+/* Installation sur l'écran d'accueil */
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (S) render(); });
+addEventListener('appinstalled', () => { installEvt = null; toast('Appli installée ✨'); if (S) render(); });
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const inAppBrowser = () => /Instagram|FBAN|FBAV|FB_IAB|WhatsApp|Snapchat|Line\/|TikTok|musical_ly|Messenger|GSA\/|; wv\)/i.test(navigator.userAgent);
+function installCard(compact) {
+  if (isStandalone()) return '';
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document), android = /Android/i.test(ua);
+  let body;
+  if (inAppBrowser()) body = `<p class="sm"><b>Tu es dans le navigateur d'une autre appli</b> (WhatsApp, Instagram…). On ne peut pas installer d'ici, et tes données risquent de ne pas être gardées.</p><p class="sm">Touche <b>⋮</b> ou <b>···</b> en haut, puis <b>« Ouvrir dans ${ios ? 'Safari' : 'Chrome'} »</b>. Ou copie le lien :</p><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input readonly value="${esc(location.origin + location.pathname)}" aria-label="Lien de l'appli"><button class="btn sec sm" data-act="copyLink">Copier</button></div>`;
+  else if (installEvt) body = `<p class="sm">Installe DISCIPLINE 2027 sur ton écran d'accueil : elle s'ouvre comme une vraie appli, même hors connexion.</p><button class="btn" data-act="installApp" style="width:100%;margin-top:8px">📲 Installer l'appli</button>`;
+  else if (ios) body = /CriOS|FxiOS|EdgiOS/.test(ua) ? `<p class="sm">Sur iPhone, l'installation se fait depuis <b>Safari</b>. Copie le lien et ouvre-le dans Safari.</p><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input readonly value="${esc(location.origin + location.pathname)}"><button class="btn sec sm" data-act="copyLink">Copier</button></div>`
+    : `<ol class="sm" style="padding-left:18px;margin:6px 0"><li>Touche le bouton <b>Partager</b> (le carré avec une flèche ↑) en bas de Safari.</li><li>Fais défiler et choisis <b>« Sur l'écran d'accueil »</b>.</li><li>Touche <b>Ajouter</b>. L'icône DISCIPLINE apparaît sur ton écran.</li></ol>`;
+  else if (android) body = `<ol class="sm" style="padding-left:18px;margin:6px 0"><li>Ouvre ce lien dans <b>Chrome</b>.</li><li>Touche les <b>trois points ⋮</b> en haut à droite.</li><li>Choisis <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</li></ol>`;
+  else body = `<p class="sm">Dans Chrome ou Edge, clique sur l'icône d'installation à droite de la barre d'adresse (un écran avec une flèche), puis sur <b>Installer</b>.</p>`;
+  return `<section class="card"><h3>📲 Installer l'appli</h3>${body}</section>`;
 }
 
 /* ---------- Actions ---------- */
@@ -2542,6 +2563,8 @@ function addShop(lines) { lines.map(x => x.trim()).filter(Boolean).forEach(t => 
 
 const ACT = {
   close: () => closeSheet(),
+  installApp: async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; render(); },
+  copyLink: () => { const u = location.origin + location.pathname; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Lien copié ✓ Colle-le dans ' + (/iPhone|iPad/.test(navigator.userAgent) ? 'Safari' : 'Chrome'))).catch(() => toast(u)); },
   supaHaveCode: () => { Supa.sent = 1; refreshAccount(); },
   planView: el => { S.settings.planView = el.dataset.v; saveR(); },
   agNew: el => openForm('tasks', null, {date: el.dataset.d, time: el.dataset.h, dur: 60, uni: '', recur: {t: 'none', days: []}, doneDates: {}}),
