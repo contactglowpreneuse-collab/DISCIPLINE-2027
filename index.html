@@ -780,7 +780,7 @@ function render() {
   const y = scrollY, same = render.last === route;
   const onb = !!S.settings.onboard; document.documentElement.classList.toggle('onb', onb);
   const V = onb ? viewWelcome : VIEWS[route] || (route.startsWith('u-') ? viewUni : viewHome);
-  $('#main').innerHTML = V(); $('#main').classList.toggle('home', V === viewHome);
+  $('#main').innerHTML = (onb ? '' : transferBanner()) + V(); $('#main').classList.toggle('home', V === viewHome);
   renderTabs(); renderSide();
   render.last = route;
   if (same) scrollTo(0, y);
@@ -1585,6 +1585,7 @@ function viewSettings() {
     ${S.universes.map(u => `<div class="list-item"><button class="grow" style="text-align:left" data-act="edit" data-c="universes" data-id="${u.id}"><span class="dot" style="background:${esc(u.color)}"></span>${esc(u.icon)} ${esc(u.name)} <span class="xs mut">· ${u.cat === 'business' ? 'Business' : u.cat === 'formation' ? 'Formation' : 'Vie perso'}</span></button><button class="icon-btn" data-act="uniUp" data-id="${u.id}" aria-label="Monter">↑</button></div>`).join('')}</section>
   ${installCard()}
   ${accountCard()}
+  <section class="card"><h3>Emporter mon espace</h3><p class="sm mut">Pour passer tes données vers un autre navigateur ou un autre téléphone sans compte : un lien qui contient tout ton espace (sans les photos). Garde-le pour toi.</p><button class="btn sec sm" data-act="shareSpace">Créer mon lien de transfert</button></section>
   <section class="card"><h3>Mes données</h3><p class="sm" id="storeStatus"></p>
     <div class="row"><button class="btn sm" data-act="export">Exporter une sauvegarde</button><button class="btn sec sm" data-act="copyData">Copier la sauvegarde</button></div>
     <div class="fld"><label for="impFile">Restaurer depuis un fichier</label><input type="file" id="impFile" accept=".json,application/json" data-chg="importFile"></div>
@@ -2513,7 +2514,7 @@ function installCard(compact) {
   if (isStandalone()) return '';
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document), android = /Android/i.test(ua);
   let body;
-  if (inAppBrowser()) body = `<p class="sm"><b>Tu es dans le navigateur d'une autre appli</b> (WhatsApp, Instagram…). On ne peut pas installer d'ici, et tes données risquent de ne pas être gardées.</p><p class="sm">Touche <b>⋮</b> ou <b>···</b> en haut, puis <b>« Ouvrir dans ${ios ? 'Safari' : 'Chrome'} »</b>. Ou copie le lien :</p><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input readonly value="${esc(location.origin + location.pathname)}" aria-label="Lien de l'appli"><button class="btn sec sm" data-act="copyLink">Copier</button></div>`;
+  if (inAppBrowser()) body = `<p class="sm"><b>Tu es dans le navigateur d'une autre appli</b> (WhatsApp, Instagram…). On ne peut pas installer d'ici, et tes données risquent de ne pas être gardées.</p><button class="btn" data-act="openInBrowser" style="width:100%;margin-top:8px">📲 Ouvrir dans ${ios ? 'Safari' : 'Chrome'}${S.settings.onboard ? '' : ' avec mes données'}</button><p class="xs mut" style="margin-top:6px">Sinon : touche <b>⋮</b> ou <b>···</b> en haut, puis « Ouvrir dans ${ios ? 'Safari' : 'Chrome'} ».</p>`;
   else if (installEvt) body = `<p class="sm">Installe DISCIPLINE 2027 sur ton écran d'accueil : elle s'ouvre comme une vraie appli, même hors connexion.</p><button class="btn" data-act="installApp" style="width:100%;margin-top:8px">📲 Installer l'appli</button>`;
   else if (ios) body = /CriOS|FxiOS|EdgiOS/.test(ua) ? `<p class="sm">Sur iPhone, l'installation se fait depuis <b>Safari</b>. Copie le lien et ouvre-le dans Safari.</p><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input readonly value="${esc(location.origin + location.pathname)}"><button class="btn sec sm" data-act="copyLink">Copier</button></div>`
     : `<ol class="sm" style="padding-left:18px;margin:6px 0"><li>Touche le bouton <b>Partager</b> (le carré avec une flèche ↑) en bas de Safari.</li><li>Fais défiler et choisis <b>« Sur l'écran d'accueil »</b>.</li><li>Touche <b>Ajouter</b>. L'icône DISCIPLINE apparaît sur ton écran.</li></ol>`;
@@ -2521,6 +2522,51 @@ function installCard(compact) {
   else body = `<p class="sm">Dans Chrome ou Edge, clique sur l'icône d'installation à droite de la barre d'adresse (un écran avec une flèche), puis sur <b>Installer</b>.</p>`;
   return `<section class="card"><h3>📲 Installer l'appli</h3>${body}</section>`;
 }
+
+/* ===== Emporter son espace d'un navigateur à un autre (ex. Instagram → Chrome) =====
+   Les données voyagent dans le lien lui-même (après #), compressées, sans passer par un serveur. */
+const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = s => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+async function packState() {
+  const o = JSON.parse(JSON.stringify(S)); o.pantryPhotos = {}; (o.dreams || []).forEach(d => delete d.photo);
+  const raw = new TextEncoder().encode(JSON.stringify(o));
+  if (typeof CompressionStream !== 'undefined') { try { const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); return 'z' + b64u(z); } catch (e) {} }
+  return 'j' + b64u(raw);
+}
+async function unpackState(s) {
+  const u = unb64u(s.slice(1));
+  const txt = s[0] === 'z' ? await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text() : new TextDecoder().decode(u);
+  return JSON.parse(txt);
+}
+const appUrl = () => location.origin + location.pathname;
+async function transferLink() { return appUrl() + '#import=' + await packState(); }
+async function openInBrowser() {
+  const link = await transferLink(), ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  try { await navigator.clipboard.writeText(link); } catch (e) {}
+  if (/Android/i.test(navigator.userAgent)) location.href = 'intent://' + link.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(link) + ';end';
+  else if (ios) location.href = link.replace(/^https:\/\//, 'x-safari-https://');
+  else location.href = link;
+  setTimeout(() => transferSheet(link), 1500);
+}
+function transferSheet(link) {
+  sheet(`<h3>Emporter mon espace</h3><p class="sm">Si ${/iPhone|iPad/.test(navigator.userAgent) ? 'Safari' : 'Chrome'} ne s'est pas ouvert tout seul : le lien avec tes données est copié. Ouvre <b>${/iPhone|iPad/.test(navigator.userAgent) ? 'Safari' : 'Chrome'}</b>, colle-le dans la barre d'adresse et valide. Ton espace s'y retrouve tel quel.</p>
+    <textarea readonly rows="3" style="font-size:12px" onclick="this.select()">${esc(link)}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" data-act="copyTransfer">Copier à nouveau</button><button class="btn sec" data-act="close">Fermer</button></div>`, el => { el.querySelector('textarea').dataset.link = link; });
+}
+function transferBanner() {
+  if (typeof inAppBrowser !== 'function' || !inAppBrowser() || S.settings.onboard) return '';
+  return `<div class="notice tbanner"><b>⚠️ Tu es dans le navigateur d'Instagram (ou d'une autre appli).</b> Tes données risquent d'être effacées ici. Emporte ton espace dans ${/iPhone|iPad/.test(navigator.userAgent) ? 'Safari' : 'Chrome'} pour l'installer et le garder.<button class="btn" data-act="openInBrowser" style="width:100%;margin-top:10px">📲 Ouvrir dans ${/iPhone|iPad/.test(navigator.userAgent) ? 'Safari' : 'Chrome'} avec mes données</button></div>`;
+}
+/* À l'arrivée : lien contenant un espace */
+async function checkImport() {
+  const h = location.hash || ''; if (!h.startsWith('#import=')) return;
+  const code = h.slice(8); history.replaceState(null, '', location.pathname + '#accueil');
+  let o; try { o = migrate(await unpackState(code)); } catch (e) { return toast('Ce lien de transfert est incomplet. Recopie-le en entier.'); }
+  const apply = () => { const keepP = S.pantryPhotos; S = o; if (keepP && !Object.keys(S.pantryPhotos || {}).length) S.pantryPhotos = keepP; delete S.settings.onboard; Store.save(); applyTheme(); location.hash = '#accueil'; render(); toast('Ton espace est arrivé ✨ Installe l\'appli et crée ton compte pour le garder.'); };
+  if (S.settings.onboard || (!S.tasks.length && !S.goals.length)) return apply();
+  sheet(`<h3>Récupérer l'espace de ${esc(o.settings.name || 'ce lien')} ?</h3><p class="sm">Cet appareil a déjà des données. Les remplacer par celles du lien ?</p><div class="row" style="margin-top:14px"><button class="btn" id="impYes">Oui, remplacer</button><button class="btn sec" data-act="close">Non</button></div>`, el => el.querySelector('#impYes').onclick = () => { closeSheet(); try { localStorage.setItem('d27.conflict', JSON.stringify(S)); } catch (e) {} apply(); });
+}
+window.transferLink = transferLink;
 
 /* ---------- Actions ---------- */
 const findT = id => S.tasks.find(t => t.id === id);
@@ -2563,6 +2609,9 @@ function addShop(lines) { lines.map(x => x.trim()).filter(Boolean).forEach(t => 
 
 const ACT = {
   close: () => closeSheet(),
+  openInBrowser: () => openInBrowser(),
+  copyTransfer: () => { const ta = document.querySelector('#layer textarea'); const l = ta && ta.dataset.link; if (!l) return; (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(() => toast('Lien copié ✓')).catch(() => { ta.select(); document.execCommand && document.execCommand('copy'); toast('Lien sélectionné : copie-le'); }); },
+  shareSpace: async () => transferSheet(await transferLink()),
   installApp: async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; render(); },
   copyLink: () => { const u = location.origin + location.pathname; (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast('Lien copié ✓ Colle-le dans ' + (/iPhone|iPad/.test(navigator.userAgent) ? 'Safari' : 'Chrome'))).catch(() => toast(u)); },
   supaHaveCode: () => { Supa.sent = 1; refreshAccount(); },
@@ -2887,7 +2936,7 @@ document.addEventListener('submit', e => { const f = e.target.closest('[data-for
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#layer').innerHTML) closeSheet(); });
 $('#fab').addEventListener('click', quickAdd);
 $('#micFab').addEventListener('click', () => captureOpen(true));
-function onRoute() { if (location.hash === '#dicter') { history.replaceState(null, '', '#accueil'); route = 'accueil'; render(); setTimeout(() => captureOpen(false), 300); return; } const h = location.hash.slice(1); route = h && (VIEWS[h] || h.startsWith('u-')) ? h : 'accueil'; closeSheet(); render(); if (render.last !== route) scrollTo(0, 0); }
+function onRoute() { if ((location.hash || '').startsWith('#import=')) { route = 'accueil'; render(); checkImport(); return; } if (location.hash === '#dicter') { history.replaceState(null, '', '#accueil'); route = 'accueil'; render(); setTimeout(() => captureOpen(false), 300); return; } const h = location.hash.slice(1); route = h && (VIEWS[h] || h.startsWith('u-')) ? h : 'accueil'; closeSheet(); render(); if (render.last !== route) scrollTo(0, 0); }
 addEventListener('hashchange', () => { onRoute(); scrollTo(0, 0); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S) { render(); checkReminders(); } });
 
